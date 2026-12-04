@@ -3,6 +3,7 @@
 // 布局(由内到外): 池塘 → 环池石径 → 仙品展台 → 华品 → 珍品花坛 → 环路 → 普/凡品大片花田 → 栅栏 → 树林 → 远山。
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -113,7 +114,21 @@ function addWind(mat, strength = 1, instanced = true) {
     col.set([c.r, c.g, c.b], i * 3);
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }));
+  const tm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 });
+  tm.onBeforeCompile = sh => {                               // 手绘感地面: 两层世界坐标噪声调明暗
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+varying vec3 vWP;`)
+      .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+vWP = (modelMatrix * vec4(transformed,1.)).xyz;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vWP; float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+      float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
+        return mix(mix(h2(i), h2(i+vec2(1,0)), f.x), mix(h2(i+vec2(0,1)), h2(i+vec2(1,1)), f.x), f.y); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float nn = n2(vWP.xz * .9) * .5 + n2(vWP.xz * 3.7) * .3 + n2(vWP.xz * 11.) * .2;
+        diffuseColor.rgb *= .82 + nn * .36;`);
+  };
+  const m = new THREE.Mesh(g, tm);
   m.receiveShadow = true; scene.add(m);
 }
 
@@ -391,7 +406,7 @@ const bushPts = [];
 const lodCache = {};                                        // 主景株: 原画转 3D 的低面数模型, 实例化
 function featured(spec, pts, height) {
   if (!spec.lod || !pts.length) return;
-  const go = gl => { let mesh = null; gl.scene.traverse(o => { if (o.isMesh && !mesh) mesh = o; }); if (!mesh) return;
+  const go = gl => { let mesh = null; gl.scene.updateMatrixWorld(true); gl.scene.traverse(o => { if (o.isMesh && !mesh) mesh = o; }); if (!mesh) return;
     const g = mesh.geometry.clone(); g.applyMatrix4(mesh.matrixWorld); g.computeBoundingBox();
     const b = g.boundingBox, k = height / (b.max.y - b.min.y); g.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); g.scale(k, k, k);
     const m = mesh.material.clone(); m.side = THREE.DoubleSide; m.roughness = .7; m.metalness = 0;
@@ -427,7 +442,7 @@ const TIER = { 仙: 5, 华: 4, 珍: 3, 普: 2, 凡: 1 };
 const FL = CFG.flowers.slice().sort((a, b) => (TIER[b.tier] - TIER[a.tier]) || (b.level - a.level));
 const xian = FL.filter(f => f.tier === '仙'), hua = FL.filter(f => f.tier === '华'), zhen = FL.filter(f => f.tier === '珍'), pufan = FL.filter(f => f.tier === '普' || f.tier === '凡');
 const hueOf = f => { const c = C((f.colors || ['#ccc'])[0]); const h = {}; c.getHSL(h); return h.h; };
-const loader = new GLTFLoader(), texLoader = new THREE.TextureLoader();
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), texLoader = new THREE.TextureLoader();
 const exhibits = [];
 function pedestal(x, z, r = 1.1, hgt = .8) {
   const g = new THREE.Group(), y = H(x, z);
@@ -439,7 +454,7 @@ function pedestal(x, z, r = 1.1, hgt = .8) {
 function exhibit(f, x, z, size, ped) {
   const y = ped ? pedestal(x, z, size * .45, .7) : H(x, z);
   const holder = new THREE.Group(); holder.position.set(x, y, z); holder.lookAt(0, y, 0); scene.add(holder);
-  holder.userData.name = f.name; exhibits.push(holder);
+  holder.userData.name = f.name; holder.userData.tier = f.tier; holder.userData.size = size; exhibits.push(holder);
   const glow = new THREE.Mesh(new THREE.CircleGeometry(size * .7, 32), new THREE.MeshBasicMaterial({ color: f.tier === '仙' ? 0xffe2a0 : 0xfff0f4, transparent: true, opacity: .35, depthWrite: false, blending: THREE.AdditiveBlending }));
   glow.rotation.x = -Math.PI / 2; glow.position.y = .02; holder.add(glow);
   const billboard = () => texLoader.load(f.img, t => { t.colorSpace = THREE.SRGBColorSpace;
@@ -542,6 +557,11 @@ const plate = document.createElement('div');                // 头顶名牌(魔�
 plate.style.cssText = 'position:fixed;left:0;top:0;z-index:4;pointer-events:none;text-align:center;font:700 15px "Songti SC","STSong",serif;color:#ffe38a;' +
   'text-shadow:0 0 3px #000,0 1px 2px #000;white-space:nowrap;transform:translate(-50%,-100%);opacity:0;transition:opacity .6s';
 plate.innerHTML = `${CFG.name}<div style="font-size:11px;color:#bfe8ff;font-weight:400">〈In-N-Out〉</div>`; document.body.appendChild(plate);
+const exLabel = document.createElement('div');              // 靠近展台时浮出展品名
+exLabel.style.cssText = plate.style.cssText.replace('#ffe38a', '#fff4d6'); document.body.appendChild(exLabel);
+const ripples = [];                                          // 踏水涟漪
+for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.RingGeometry(.9, 1, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; scene.add(m); ripples.push({ m, t: i / 4 }); }
 const heroShadow = new THREE.Mesh(new THREE.CircleGeometry(.6, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .25, depthWrite: false }));
 heroShadow.rotation.x = -Math.PI / 2; scene.add(heroShadow);
 // 飞行时脚下花瓣光尾
@@ -651,8 +671,16 @@ function frame() {
   hero.position.copy(ST.pos); hero.rotation.y = ST.face;
   for (const c of heroBody.children) if (c.userData.billboard) { c.lookAt(camera.position.x, hero.position.y + HERO_H / 2, camera.position.z); }
   const gy = groundAt(ST.pos.x, ST.pos.z); heroShadow.position.set(ST.pos.x, gy + .04, ST.pos.z); const hs = Math.max(.2, 1 - (ST.pos.y - gy) / 25); heroShadow.scale.setScalar(hs); heroShadow.material.opacity = .28 * hs;
+  { const onWater = !ST.fly && Math.hypot(ST.pos.x, ST.pos.z) < POND_R - .3 && ST.mode === 'free';
+    for (const r of ripples) { r.t = (r.t + dt * .45) % 1; const s2 = .3 + r.t * 1.8; r.m.scale.set(s2, s2, 1);
+      r.m.position.set(ST.pos.x, WATER_Y + .03, ST.pos.z); r.m.material.opacity = onWater ? (1 - r.t) * .55 : 0; } }
   for (const p of trail) if (p.life > 0) { p.life -= dt * .9; p.m.position.addScaledVector(p.v, dt); p.m.rotation.x += dt * 3; p.m.rotation.y += dt * 2; p.m.material.opacity = p.life * .8; }
   camera.lookAt(lookAt);
+  { let best = null, bd = 6; for (const e of exhibits) { const d = e.position.distanceTo(ST.pos); if (d < bd) { bd = d; best = e; } }
+    if (best && ST.mode === 'free') { const v = best.position.clone(); v.y += best.userData.size + .5; v.project(camera);
+      if (v.z < 1) { exLabel.innerHTML = `${best.userData.name}<div style="font-size:11px;color:${best.userData.tier === '仙' ? '#ffc94a' : '#e9b8ff'};font-weight:400">${best.userData.tier}品</div>`;
+        exLabel.style.opacity = 1; exLabel.style.left = ((v.x + 1) / 2 * innerWidth) + 'px'; exLabel.style.top = ((1 - v.y) / 2 * innerHeight) + 'px'; } else exLabel.style.opacity = 0; }
+    else exLabel.style.opacity = 0; }
   { const v = hero.position.clone(); v.y += HERO_H + .35; v.project(camera);
     if (v.z < 1 && ST.mode === 'free') { plate.style.opacity = 1; plate.style.left = ((v.x + 1) / 2 * innerWidth) + 'px'; plate.style.top = ((1 - v.y) / 2 * innerHeight) + 'px'; }
     else plate.style.opacity = 0; }
