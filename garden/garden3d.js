@@ -496,17 +496,44 @@ function featured(spec, pts, height) {
 }
 const lodPending = [];                                      // 按距离加载: 走到 45 米内才下载该花坛的 3D 主景株
 let lodBusy = 0;
-function lodTick() { if (lodBusy >= (MOBILE ? 2 : 5)) return;
+function lodTick() { if (lodBusy >= (MOBILE ? 4 : 10)) return;
   for (let i = lodPending.length - 1; i >= 0; i--) { const e = lodPending[i];
-    if (Math.hypot(e.cx - ST.pos.x, e.cz - ST.pos.z) < 45 || (ST.pos.y > 30 && !MOBILE)) { lodPending.splice(i, 1); lodBusy++; e.load().finally(() => lodBusy--); if (lodBusy >= (MOBILE ? 2 : 5)) return; } } }                                        // 花丛底下的叶团(最后统一建一个实例网格)
+    if (Math.hypot(e.cx - ST.pos.x, e.cz - ST.pos.z) < (e.r || 45) || (ST.pos.y > 30 && !MOBILE)) { lodPending.splice(i, 1); lodBusy++; e.load().finally(() => lodBusy--); if (lodBusy >= (MOBILE ? 4 : 10)) return; } } }                                        // 花丛底下的叶团(最后统一建一个实例网格)
+// 十字立牌: 3 张游戏原画交叉立起(魔兽式草丛/野花做法), 法线朝上 → 各角度明暗一致
+const cardGeoCache = {};
+function cardGeo(aspect) { const key = aspect.toFixed(2); if (cardGeoCache[key]) return cardGeoCache[key];
+  const parts = []; for (let k = 0; k < 3; k++) { const g = new THREE.PlaneGeometry(aspect, 1); g.translate(0, .5, 0); g.rotateX(k % 2 ? .32 : -.32); g.rotateY(k * Math.PI / 3);   // 向外微倾: 像一丛花散开, 俯视也看得到花面
+    const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); parts.push(g); }
+  return (cardGeoCache[key] = mergeGeometries(parts)); }
+function cardMat(tex) {
+  const m = new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .28, alphaTest: .32, side: THREE.DoubleSide, roughness: .85 });   // 原画本身已画好光影: 加一点自发光接近游戏亮度
+  addWind(m, 1.4, true, 1);
+  const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.customProgramCacheKey = () => key + '|card';
+  m.onBeforeCompile = sh => { prev(sh);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      diffuseColor.a *= smoothstep(.02, .13, vMapUv.y);                       // 原画底部的泥土阴影渐隐
+      diffuseColor.rgb *= mix(.72, 1., smoothstep(.0, .35, vMapUv.y));`); };   // 根部压暗(假环境光遮蔽)
+  return m; }
+const cardTexCache = {};
 function plantBed(spec, pts, scale = 1) {
   if (!pts.length) return;
   const im = new THREE.InstancedMesh(flowerGeo(spec), flowerMat, pts.length), o = new THREE.Object3D(), cc = new THREE.Color();
   pts.forEach(([x, z, s], i) => { const sc = s * scale * R(.8, 1.2);
     o.position.set(x, H(x, z) + R(.05, .18), z); o.rotation.set(R(-.12, .12), R(0, 6.28), R(-.12, .12)); o.scale.setScalar(sc); o.updateMatrix(); im.setMatrixAt(i, o.matrix);
     const b = R(.86, 1.12); im.setColorAt(i, cc.setRGB(b, b, b));
-    if (i % 3 === 0) bushPts.push([x + R(-.2, .2), z + R(-.2, .2), sc * R(.5, .75)]); });
+    if (i % 3 === 0 && !spec.img) bushPts.push([x + R(-.2, .2), z + R(-.2, .2), sc * R(.5, .75)]); });   // 有原画的花丛自带叶子, 不垫叶团
   im.castShadow = !MOBILE; im.receiveShadow = true; im.userData.name = spec.name; scene.add(im); pickables.push(im);
+  if (!spec.img) return;
+  const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cz = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+  lodPending.push({ cx, cz, r: 60, load: () => (cardTexCache[spec.img] ||= new Promise(res => texLoader.load(spec.img, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; res(t); }, undefined, () => res(null))))
+    .then(t => { if (!t) return;                               // 原画到了: 几何花 → 原画十字立牌
+      const asp = t.image.width / t.image.height, cm = new THREE.InstancedMesh(cardGeo(asp), cardMat(t), pts.length), q = new THREE.Object3D();
+      pts.forEach(([x, z, s2], i) => { const sc = s2 * scale * R(.75, 1.1) * .62;
+        q.position.set(x, H(x, z) - .07 * sc, z); q.rotation.set(0, R(0, 6.28), 0); q.scale.setScalar(sc); q.updateMatrix(); cm.setMatrixAt(i, q.matrix);
+        const b = R(.9, 1.08); cm.setColorAt(i, cc.setRGB(b, b, b)); });
+      cm.castShadow = false; cm.receiveShadow = true; cm.userData.name = spec.name; scene.add(cm); pickables.push(cm);
+      scene.remove(im); const pi = pickables.indexOf(im); if (pi >= 0) pickables.splice(pi, 1); im.dispose(); }) });
 }
 function buildBushes() {
   if (!bushPts.length) return;
