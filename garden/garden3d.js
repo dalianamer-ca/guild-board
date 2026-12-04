@@ -4,6 +4,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { VignetteShader } from 'three/addons/shaders/VignetteShader.js';
 
 const CFG = await (await fetch(window.GARDEN_CFG)).json();
 const MOBILE = matchMedia('(pointer:coarse)').matches || innerWidth < 700;
@@ -42,22 +48,30 @@ const WATER_Y = -0.42;
 const renderer = new THREE.WebGLRenderer({ antialias: !MOBILE, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .95;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xd8e8f0, 120, 700);
+scene.fog = new THREE.Fog(0xc6dcec, 140, 760);
 const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, .1, 3000);
+let composer = null;                                      // 电脑端: 泛光 + 暗角(手机端省性能不用)
+if (!MOBILE) {
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .32, .55, .88));
+  const vig = new ShaderPass(VignetteShader); vig.uniforms.offset.value = .95; vig.uniforms.darkness.value = 1.05; composer.addPass(vig);
+  composer.addPass(new OutputPass());
+}
 
 const sunDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(55), THREE.MathUtils.degToRad(150));
 { const g = new THREE.SphereGeometry(2500, 48, 24);
   const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uSun: { value: sunDir } },
     vertexShader: 'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: `uniform vec3 uSun; varying vec3 p;
-      void main(){ float h = p.y; vec3 zen = vec3(.24,.52,.86), mid = vec3(.55,.76,.95), hor = vec3(.93,.94,.90), warm = vec3(1.,.86,.62);
+      void main(){ float h = p.y; vec3 zen = vec3(.13,.38,.82), mid = vec3(.36,.62,.93), hor = vec3(.74,.86,.95), warm = vec3(1.,.85,.6);
         vec3 c = h > 0. ? mix(hor, mid, smoothstep(0., .25, h)) : hor * .92;
-        c = mix(c, zen, smoothstep(.25, .9, h));
+        c = mix(c, zen, smoothstep(.18, .75, h));
         float sd = max(dot(p, normalize(uSun)), 0.);
         c = mix(c, warm, pow(sd, 6.) * .45 * (1. - smoothstep(.0, .5, h)) + pow(sd, 64.) * .5);
         c += vec3(1., .95, .8) * pow(sd, 900.) * 2.;
@@ -205,6 +219,29 @@ const plantMat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THRE
   pads.slice(0, 9).forEach(([x, z, s]) => { const m = new THREE.Mesh(lotusG, plantMat); m.position.set(x + .25, WATER_Y + .12, z + .2); m.scale.setScalar(s * .95); m.castShadow = true; scene.add(m); });
 }
 
+// ───────── 石灯笼 + 池边香蒲 ─────────
+{ const stone = new THREE.MeshStandardMaterial({ color: 0xbdb5a3, roughness: .85, flatShading: true });
+  const glowM = new THREE.MeshBasicMaterial({ color: 0xffd58a });
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + Math.PI / 8, r = 12.9, x = Math.cos(a) * r, z = Math.sin(a) * r, y = H(x, z), g = new THREE.Group();
+    const parts = [[new THREE.CylinderGeometry(.32, .4, .18, 6), .09], [new THREE.CylinderGeometry(.09, .12, .62, 6), .5], [new THREE.CylinderGeometry(.3, .2, .12, 6), .86],
+                   [new THREE.BoxGeometry(.34, .3, .34), 1.07], [new THREE.ConeGeometry(.46, .3, 6), 1.37], [new THREE.SphereGeometry(.07, 8, 6), 1.56]];
+    parts.forEach(([geo, py]) => { const m = new THREE.Mesh(geo, stone); m.position.y = py; m.castShadow = m.receiveShadow = true; g.add(m); });
+    const lit = new THREE.Mesh(new THREE.BoxGeometry(.36, .16, .2), glowM); lit.position.y = 1.07; g.add(lit);
+    const lit2 = lit.clone(); lit2.rotation.y = Math.PI / 2; g.add(lit2);
+    g.position.set(x, y, z); g.rotation.y = -a; scene.add(g); } }
+{ const reedM = addWind(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .8 }), 1.2, true);
+  const parts = [];
+  for (let k = 0; k < 7; k++) { const h = R(.9, 1.5), b = new THREE.PlaneGeometry(.05, h, 1, 4); b.deleteAttribute('uv'); b.translate(0, h / 2, 0);
+    const p = b.attributes.position; for (let j = 0; j < p.count; j++) { const y = p.getY(j); p.setZ(j, (y / h) ** 2 * R(.1, .3)); }
+    parts.push(colorize(place(b, { ry: k * .9, x: R(-.12, .12), z: R(-.12, .12) }), new THREE.Color(.25, .4, .15), new THREE.Color(.4, .6, .22), new THREE.Color(.62, .75, .35)));
+    if (k < 3) { const c = new THREE.CylinderGeometry(.035, .035, .2, 6); c.deleteAttribute('uv');
+      parts.push(colorize(place(c, { y: h * .92, x: R(-.1, .1), z: R(-.1, .1) }), new THREE.Color(.36, .22, .12), new THREE.Color(.42, .26, .14), new THREE.Color(.4, .25, .13))); } }
+  const geo = mergeGeometries(parts.map(g => g.index ? g.toNonIndexed() : g));
+  const spots = []; for (let i = 0; i < 16; i++) { const a = R(0, 6.28), r = POND_R + R(-.6, .2); spots.push([Math.cos(a) * r, Math.sin(a) * r]); }
+  const im = new THREE.InstancedMesh(geo, reedM, spots.length), o = new THREE.Object3D();
+  spots.forEach(([x, z], i) => { o.position.set(x, Math.max(H(x, z), WATER_Y), z); o.rotation.y = R(0, 6.28); o.scale.setScalar(R(.8, 1.3)); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
+  scene.add(im); }
+
 // ───────── 锦鲤 ─────────
 const kois = [];
 {
@@ -253,7 +290,7 @@ pavilion(-30, -52, .3);
     const ridge = 60 + 90 * fbm(a * 3 + 10, 1.3) + 50 * fbm(a * 9, 4.1) ** 2;
     const r = 1150 - v * 260, y = -20 + Math.pow(v, 1.5) * ridge * 1.6;
     p.setXYZ(i, Math.cos(a) * r, y, Math.sin(a) * r);
-    const k = v; col.push(.36 + k * .16, .5 + k * .14, .6 + k * .14); }
+    const k = v; col.push(.24 + k * .2, .36 + k * .2, .5 + k * .2); }
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
   scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false }))); }
 // 天上的云(远处一圈)
@@ -262,8 +299,8 @@ pavilion(-30, -52, .3);
     gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(.6, 'rgba(250,250,255,.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 128); }
   const t = new THREE.CanvasTexture(c);
   for (let i = 0; i < 26; i++) { const a = R(0, 6.28), r = R(500, 900), s2 = R(160, 320);
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, opacity: R(.6, .9), fog: false }));
-    sp.scale.set(s2, s2 * .4, 1); sp.position.set(Math.cos(a) * r, R(140, 280), Math.sin(a) * r); scene.add(sp); } }
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, opacity: R(.45, .75), fog: false }));
+    sp.scale.set(s2, s2 * .4, 1); sp.position.set(Math.cos(a) * r, R(260, 420), Math.sin(a) * r); scene.add(sp); } }
 
 // ───────── 树(风格化: 树干 + 团簇树冠) ─────────
 function treeGeo(kind) {
@@ -274,17 +311,24 @@ function treeGeo(kind) {
   if (kind === 'pine') { for (let i = 0; i < 4; i++) { const c = new THREE.ConeGeometry(2.4 - i * .5, 2.4, 9); c.deleteAttribute('uv'); c.translate(0, 3.2 + i * 1.2, 0);
       parts.push(colorize(c, new THREE.Color(cols[2]), new THREE.Color(cols[0]), new THREE.Color(cols[1]))); } }
   else for (let i = 0; i < blobs + 4; i++) { const s = R(1.0, 1.8), b = new THREE.IcosahedronGeometry(s, 2); b.deleteAttribute('uv');
+      { const p = b.attributes.position, sd = R(0, 99);                 // 叶团: 噪声凹凸
+        for (let j = 0; j < p.count; j++) { const x = p.getX(j), y = p.getY(j), z = p.getZ(j); const d = 1 + (vnoise(x * 2.3 + sd, z * 2.3 + y * 2.3) - .5) * .5;
+          p.setXYZ(j, x * d, y * d * .9, z * d); } b.computeVertexNormals(); }
       b.translate(R(-1.4, 1.4), 4 + R(-.6, 1.4), R(-1.4, 1.4)); const c = new THREE.Color(cols[i % 3]);
-      parts.push(colorize(b, c.clone().multiplyScalar(.55), c, c.clone().lerp(new THREE.Color(1, 1, .85), .35))); }
+      colorize(b, c.clone().multiplyScalar(.5), c, c.clone().lerp(new THREE.Color(1, 1, .85), .4));
+      { const p = b.attributes.position, cl = b.attributes.color, sd = R(0, 99);   // 叶团深浅斑驳
+        for (let j = 0; j < p.count; j++) { const k = .78 + vnoise(p.getX(j) * 3.1 + sd, p.getZ(j) * 3.1 + p.getY(j) * 3.1) * .45;
+          cl.setXYZ(j, cl.getX(j) * k, cl.getY(j) * k, cl.getZ(j) * k); } }
+      parts.push(b); }
   return mergeGeometries(parts.map(g => g.index ? g.toNonIndexed() : g));
 }
 {
   const treeMat = addWind(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 }), .12);
   const kinds = { round: [], cherry: [], pine: [] };
-  for (let i = 0; i < 170; i++) { const a = R(0, 6.28), r = R(82, 200); const x = Math.cos(a) * r, z = Math.sin(a) * r;
+  for (let i = 0; i < Math.floor(420 * (MOBILE ? .6 : 1)); i++) { const a = R(0, 6.28), r = 80 + Math.pow(R(0, 1), 1.6) * 150; const x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (Math.abs(x + 30) < 9 && Math.abs(z + 52) < 9) continue;
-    kinds[r < 110 && rnd() < .35 ? 'cherry' : (r > 130 && rnd() < .5 ? 'pine' : 'round')].push([x, z, R(.9, 1.6)]); }
-  [[-20, -48], [-40, -45], [-38, -60], [52, -30], [60, 10], [-58, 30], [30, 62]].forEach(([x, z]) => kinds.cherry.push([x, z, R(1, 1.3)]));
+    kinds[r < 105 && rnd() < .3 ? 'cherry' : (r > 120 && rnd() < .45 ? 'pine' : 'round')].push([x, z, R(1.5, 2.6) * (r > 120 ? 1.2 : 1)]); }
+  [[-20, -48], [-40, -45], [-38, -60], [52, -30], [60, 10], [-58, 30], [30, 62], [-12, -60], [58, 38], [-64, -8]].forEach(([x, z]) => kinds.cherry.push([x, z, R(1.4, 1.9)]));
   for (const [k, list] of Object.entries(kinds)) { const g = treeGeo(k), im = new THREE.InstancedMesh(g, treeMat, list.length), o = new THREE.Object3D();
     list.forEach(([x, z, s], i) => { o.position.set(x, H(x, z) - .2, z); o.rotation.y = R(0, 6.28); o.scale.set(s, s * R(.9, 1.2), s); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
     im.castShadow = true; im.receiveShadow = true; scene.add(im); }
@@ -315,7 +359,7 @@ function flowerGeo(spec) {
   for (let i = 0; i < 3; i++) parts.push(colorize(place(petalGeo(.34, .12, .08, .12), { y: .06 + i * .12, rx: 1.0, ry: i * 2.2 + .4 }), leafC.clone().multiplyScalar(.6), leafC, leafC.clone().lerp(new THREE.Color(1, 1, .8), .15)));
   const top = H0, P = (g, o) => parts.push(colorize(place(g, o), deep, main, light));
   if (kind === 'daisy' || kind === 'star') {
-    const heads = kind === 'star' ? 3 : 1;
+    const heads = kind === 'star' ? 4 : (spec.ratio < .9 ? 3 : 2);
     for (let h = 0; h < heads; h++) { const hy = top - h * .12, hx = h ? R(-.12, .12) : 0, hz = h ? R(-.12, .12) : 0, sc = h ? .7 : 1, n = kind === 'star' ? 5 : 14;
       for (let k = 0; k < n; k++) P(petalGeo(.2 * sc, .07 * sc * (kind === 'star' ? 1.6 : 1), .02, -.02), { x: hx, y: hy, z: hz, rx: 1.45, ry: k / n * 6.283 });
       const d = new THREE.SphereGeometry(.05 * sc, 8, 6); d.deleteAttribute('uv'); d.scale(1, .5, 1);
@@ -336,18 +380,45 @@ function flowerGeo(spec) {
     for (let k = 0; k < 26; k++) { const t = k / 26, by = top - .4 + t * .45, rr = .055 * (1 - t * .6);
       const s = new THREE.IcosahedronGeometry(.032 * (1 - t * .4), 0); s.deleteAttribute('uv'); P(s, { x: Math.cos(k * 2.4) * rr, y: by, z: Math.sin(k * 2.4) * rr }); }
   } else { // ball: 绣球
-    for (let k = 0; k < 38; k++) { const phi = Math.acos(1 - k / 38 * 1.3), th = k * 2.4, rr = .16;
-      const fl = new THREE.CircleGeometry(.055, 4); fl.deleteAttribute('uv'); const nx = Math.sin(phi) * Math.cos(th), ny = Math.cos(phi), nz = Math.sin(phi) * Math.sin(th);
+    const nb = 46; for (let k = 0; k < nb; k++) { const phi = Math.acos(1 - k / nb * 1.35), th = k * 2.4, rr = .17 * (1 + (hash(k, 3) - .5) * .25);
+      const fl = new THREE.CircleGeometry(.06, 4); fl.deleteAttribute('uv'); const nx = Math.sin(phi) * Math.cos(th), ny = Math.cos(phi), nz = Math.sin(phi) * Math.sin(th);
       const g = fl.clone(); g.lookAt(new THREE.Vector3(nx, ny, nz)); g.translate(nx * rr, top - .05 + ny * rr, nz * rr); P(g, {}); }
   }
   return mergeGeometries(parts.map(g => (g.index ? g.toNonIndexed() : g)));
 }
 const flowerMat = addWind(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .62 }), 1.0);
+const bushPts = [];
+const lodCache = {};                                        // 主景株: 原画转 3D 的低面数模型, 实例化
+function featured(spec, pts, height) {
+  if (!spec.lod || !pts.length) return;
+  const go = gl => { let mesh = null; gl.scene.traverse(o => { if (o.isMesh && !mesh) mesh = o; }); if (!mesh) return;
+    const g = mesh.geometry.clone(); g.applyMatrix4(mesh.matrixWorld); g.computeBoundingBox();
+    const b = g.boundingBox, k = height / (b.max.y - b.min.y); g.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); g.scale(k, k, k);
+    const m = mesh.material.clone(); m.side = THREE.DoubleSide; m.roughness = .7; m.metalness = 0;
+    const im = new THREE.InstancedMesh(g, m, pts.length), o = new THREE.Object3D();
+    pts.forEach(([x, z, s], i) => { o.position.set(x, H(x, z), z); o.rotation.set(0, R(0, 6.28), 0); o.scale.setScalar(s); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
+    im.castShadow = true; im.receiveShadow = true; im.userData.name = spec.name; scene.add(im); pickables.push(im); };
+  (lodCache[spec.lod] ||= new Promise(r => loader.load(spec.lod, r, undefined, () => r(null)))).then(gl => gl && go(gl));
+}                                        // 花丛底下的叶团(最后统一建一个实例网格)
 function plantBed(spec, pts, scale = 1) {
   if (!pts.length) return;
-  const im = new THREE.InstancedMesh(flowerGeo(spec), flowerMat, pts.length), o = new THREE.Object3D();
-  pts.forEach(([x, z, s], i) => { o.position.set(x, H(x, z), z); o.rotation.set(R(-.08, .08), R(0, 6.28), R(-.08, .08)); o.scale.setScalar(s * scale); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
+  const im = new THREE.InstancedMesh(flowerGeo(spec), flowerMat, pts.length), o = new THREE.Object3D(), cc = new THREE.Color();
+  pts.forEach(([x, z, s], i) => { const sc = s * scale * R(.8, 1.2);
+    o.position.set(x, H(x, z) + R(.05, .18), z); o.rotation.set(R(-.12, .12), R(0, 6.28), R(-.12, .12)); o.scale.setScalar(sc); o.updateMatrix(); im.setMatrixAt(i, o.matrix);
+    const b = R(.86, 1.12); im.setColorAt(i, cc.setRGB(b, b, b));
+    if (i % 3 === 0) bushPts.push([x + R(-.2, .2), z + R(-.2, .2), sc * R(.5, .75)]); });
   im.castShadow = !MOBILE; im.receiveShadow = true; im.userData.name = spec.name; scene.add(im); pickables.push(im);
+}
+function buildBushes() {
+  if (!bushPts.length) return;
+  const g = new THREE.IcosahedronGeometry(.5, 1); g.deleteAttribute('uv');
+  { const p = g.attributes.position, c = [];
+    for (let j = 0; j < p.count; j++) { const x = p.getX(j), y = p.getY(j), z = p.getZ(j), d = 1 + (vnoise(x * 4, z * 4 + y * 4) - .5) * .7;
+      p.setXYZ(j, x * d, Math.max(-.05, y * d * .55), z * d); const k = .7 + (y + .5) * .5 + (vnoise(x * 7, z * 7) - .5) * .25; c.push(.2 * k, .42 * k, .14 * k); }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); }
+  const im = new THREE.InstancedMesh(g, addWind(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 }), .4), bushPts.length), o = new THREE.Object3D();
+  bushPts.forEach(([x, z, s], i) => { o.position.set(x, H(x, z), z); o.rotation.y = R(0, 6.28); o.scale.set(s * R(.9, 1.4), s, s * R(.9, 1.4)); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
+  im.receiveShadow = true; scene.add(im);
 }
 const pickables = [];
 
@@ -376,7 +447,7 @@ function exhibit(f, x, z, size, ped) {
     sp.center.set(.5, .03); sp.scale.set(size * k, size, 1); holder.add(sp); pickables.push(sp); sp.userData.name = f.name; });
   if (f.model) loader.load(f.model, gl => { const m = gl.scene; const b = new THREE.Box3().setFromObject(m), s = new THREE.Vector3(); b.getSize(s);
       const k = size / Math.max(s.y, s.x * .8, s.z * .8); m.scale.setScalar(k); b.setFromObject(m); m.position.y -= b.min.y;
-      m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material) { o.material.roughness = .55; o.material.metalness = 0; } o.userData.name = f.name; pickables.push(o); } });
+      m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material) { o.material.roughness = .7; o.material.metalness = 0; o.material.side = THREE.DoubleSide; } o.userData.name = f.name; pickables.push(o); } });
       holder.add(m); }, undefined, billboard);
   else if (f.img) billboard();
 }
@@ -392,7 +463,8 @@ hua.forEach((f, i) => { const a = i / hua.length * Math.PI * 2 + .05, r = i % 2 
     const tall = ['spike', 'lily', 'bell'].includes(f.kind);
     for (let k = 0; k < per * 3 && pts.length < per; k++) { const a = R(a0, a1), t = tall ? Math.sqrt(R(.35, 1)) : Math.pow(R(0, 1), 1.4);
       const r = RING.zhen0 + t * (RING.zhen1 - RING.zhen0); const x = Math.cos(a) * r, z = Math.sin(a) * r; if (!onPath(x, z)) pts.push([x, z, R(.85, 1.15)]); }
-    plantBed(f, pts, 1.75); });
+    plantBed(f, pts, 1.75);
+    featured(f, pts.filter((_, j) => j % Math.max(1, Math.floor(pts.length / 4)) === 0).slice(0, 4).map(([x, z]) => [x, z, R(.9, 1.15)]), tall ? 1.7 : 1.3); });
   // 华品间隙也种一圈低矮珍品花做花境
   const border = list.filter(f => !['spike', 'lily'].includes(f.kind));
   border.forEach((f, i) => { const pts = []; const a0 = i / border.length * Math.PI * 2, a1 = (i + 1) / border.length * Math.PI * 2;
@@ -406,7 +478,8 @@ hua.forEach((f, i) => { const a = i / hua.length * Math.PI * 2 + .05, r = i % 2 
     if (onPath(x, z)) continue; const jx = x + (fbm(x * .07, z * .07) - .5) * 14, jz = z + (fbm(z * .07 + 9, x * .07) - .5) * 14;
     let best = null, bd = 1e9; for (const d of drifts) { const dd = (d.x - jx) ** 2 + (d.z - jz) ** 2; if (dd < bd) { bd = dd; best = d; } }
     if (rnd() < .85) best.pts.push([x, z, R(.75, 1.05)]); }
-  drifts.forEach(d => plantBed(d.f, d.pts, 1.5)); }
+  drifts.forEach(d => { plantBed(d.f, d.pts, 1.5); featured(d.f, d.pts.slice(0, 2).map(([x, z]) => [x, z, R(.9, 1.1)]), 1.2); }); }
+buildBushes();
 
 // ───────── 蝴蝶 ─────────
 const butterflies = [];
@@ -447,21 +520,42 @@ const clouds = [];
 const hero = new THREE.Group(); scene.add(hero);
 const heroBody = new THREE.Group(); hero.add(heroBody);
 const HERO_H = 1.75;
+const HERO_MOVE = { value: 0 };
 let heroLoaded = false;
 function heroBillboard() { texLoader.load(CFG.hero_img, t => { t.colorSpace = THREE.SRGBColorSpace; const k = t.image.width / t.image.height;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(HERO_H * k, HERO_H), new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: .1, side: THREE.DoubleSide }));
   m.position.y = HERO_H / 2; m.castShadow = true; m.userData.billboard = true; heroBody.add(m); heroLoaded = true; }); }
 if (CFG.hero_model) loader.load(CFG.hero_model, gl => { const m = gl.scene; const b = new THREE.Box3().setFromObject(m), s = new THREE.Vector3(); b.getSize(s);
     m.scale.setScalar(HERO_H / s.y); b.setFromObject(m); m.position.y -= b.min.y; const c = new THREE.Vector3(); b.getCenter(c); m.position.x -= c.x; m.position.z -= c.z;
-    m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) { o.material.roughness = .6; o.material.metalness = 0;
-      addWind(o.material, .55, false); } } });
+    m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) { o.material.roughness = .75; o.material.metalness = 0;
+      o.material.side = THREE.DoubleSide;
+      o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox;            // 衣袂飘动: 越往下摆幅越大, 走/飞时更大
+      o.material.onBeforeCompile = sh => { sh.uniforms.uTime = WIND.time; sh.uniforms.uMove = HERO_MOVE;
+        sh.uniforms.uY0 = { value: bb.min.y }; sh.uniforms.uY1 = { value: bb.max.y };
+        sh.vertexShader = 'uniform float uTime, uMove, uY0, uY1;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+          float hk = 1. - clamp((position.y - uY0) / (uY1 - uY0), 0., 1.); float amp = (.012 + .05 * uMove) * hk * hk * (uY1 - uY0);
+          transformed.x += sin(uTime * (2.2 + 3. * uMove) + position.y * 9. + position.z * 4.) * amp;
+          transformed.z -= (.5 + .5 * sin(uTime * 3.1 + position.y * 7.)) * amp * (.4 + 1.6 * uMove);`); }; } } });
     m.rotation.y = CFG.hero_model_rot || 0; heroBody.add(m); heroLoaded = true; }, undefined, heroBillboard);
 else heroBillboard();
+const plate = document.createElement('div');                // 头顶名牌(魔兽式)
+plate.style.cssText = 'position:fixed;left:0;top:0;z-index:4;pointer-events:none;text-align:center;font:700 15px "Songti SC","STSong",serif;color:#ffe38a;' +
+  'text-shadow:0 0 3px #000,0 1px 2px #000;white-space:nowrap;transform:translate(-50%,-100%);opacity:0;transition:opacity .6s';
+plate.innerHTML = `${CFG.name}<div style="font-size:11px;color:#bfe8ff;font-weight:400">〈In-N-Out〉</div>`; document.body.appendChild(plate);
 const heroShadow = new THREE.Mesh(new THREE.CircleGeometry(.6, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .25, depthWrite: false }));
 heroShadow.rotation.x = -Math.PI / 2; scene.add(heroShadow);
 // 飞行时脚下花瓣光尾
 const trail = []; { const g = new THREE.PlaneGeometry(.12, .12); for (let i = 0; i < 40; i++) { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color().setHSL(.95, .7, .8), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
   scene.add(m); trail.push({ m, life: 0, v: new THREE.Vector3() }); } }
+
+// 空气里飘的花粉/花瓣(围绕人物一定范围, 循环)
+const pollen = (() => { const N = MOBILE ? 250 : 600, g = new THREE.BufferGeometry(), p = new Float32Array(N * 3), c = new Float32Array(N * 3), seed = [];
+  for (let i = 0; i < N; i++) { p.set([R(-25, 25), R(.3, 7), R(-25, 25)], i * 3); const col = new THREE.Color().setHSL(R(0, 1) < .5 ? R(.9, 1) : R(.12, .16), .7, .85); c.set([col.r, col.g, col.b], i * 3); seed.push(R(0, 99)); }
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  const cv = document.createElement('canvas'); cv.width = cv.height = 32; const x = cv.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+  const pts = new THREE.Points(g, new THREE.PointsMaterial({ size: .12, map: new THREE.CanvasTexture(cv), vertexColors: true, transparent: true, depthWrite: false, opacity: .85 }));
+  scene.add(pts); return { pts, seed, N }; })();
 
 // ───────── 状态 / 输入 ─────────
 const ST = { mode: 'intro', t0: 0, fly: true, pos: new THREE.Vector3(0, 220, 0), vel: new THREE.Vector3(), face: 0, yaw: 0, pitch: .35, dist: 7, landed: false };
@@ -515,14 +609,14 @@ function frame() {
   let lookAt = tmp;
   if (ST.mode === 'intro') {
     if (t < DIVE) { const k = ease(t / DIVE); ST.pos.set(Math.sin(t * .8) * 2 * (1 - k), 220 - 215 * k, 14 * (1 - k));
-      ST.face = 0; heroBody.rotation.x = .5 * (1 - k) + .15; heroBody.rotation.z = Math.sin(t * 2) * .08 * (1 - k);
+      ST.face = Math.PI; HERO_MOVE.value = .2 + .8 * (1 - k); heroBody.rotation.x = -(.5 * (1 - k) + .15); heroBody.rotation.z = Math.sin(t * 2) * .08 * (1 - k);
       camWant.copy(ST.pos).add(new THREE.Vector3(0, 3 + 5 * (1 - k), 6.5 + 4 * (1 - k))); lookAt = new THREE.Vector3(0, 0, 0).lerp(ST.pos, .5 + .45 * k); camera.position.copy(camWant); }
-    else if (t < DIVE + SETTLE) { ST.pos.set(0, 5 + Math.sin(now * 1.8) * .1, 0); heroBody.rotation.x *= .9; ST.face = 0;
+    else if (t < DIVE + SETTLE) { ST.pos.set(0, 5 + Math.sin(now * 1.8) * .1, 0); heroBody.rotation.x *= .9; ST.face = Math.PI;
       camera.position.copy(ST.pos).add(new THREE.Vector3(0, 3, 6.5)); lookAt = ST.pos.clone(); }
     else if (t < DIVE + SETTLE + TURN) { const k = easeIO((t - DIVE - SETTLE) / TURN); ST.pos.set(0, 5 + Math.sin(now * 1.8) * .1, 0); heroBody.rotation.x *= .9;
-      ST.face = Math.PI * k;                                     // 真 3D 转身, 面向镜头
+      ST.face = Math.PI * (1 - k);                               // 真 3D 转身, 面向镜头
       camera.position.copy(ST.pos).add(new THREE.Vector3(0, 3 - 1.8 * k, 6.5 - 1.6 * k)); lookAt = ST.pos.clone().add(new THREE.Vector3(0, 1 * k, 0)); }
-    else { ST.mode = 'free'; ST.yaw = 0; ST.pitch = .2; ST.dist = 5.2; ST.face = Math.PI; document.body.classList.add('free'); }
+    else { ST.mode = 'free'; ST.yaw = 0; ST.pitch = .2; ST.dist = 5.2; ST.face = 0; document.body.classList.add('free'); }
   }
   if (ST.mode === 'free') {
     const fx = -Math.sin(ST.yaw), fz = -Math.cos(ST.yaw);
@@ -541,9 +635,10 @@ function frame() {
     const r = Math.hypot(ST.pos.x, ST.pos.z), lim = ST.fly ? 170 : RING.fence - 1; if (r > lim) { ST.pos.x *= lim / r; ST.pos.z *= lim / r; }
     if (!ST.fly) for (const e of exhibits) { const dx = ST.pos.x - e.position.x, dz = ST.pos.z - e.position.z, d = Math.hypot(dx, dz); if (d < 1.4) { ST.pos.x = e.position.x + dx / d * 1.4; ST.pos.z = e.position.z + dz / d * 1.4; } }
     const hv = Math.hypot(ST.vel.x, ST.vel.z);
-    if (hv > .3) { const want = Math.atan2(ST.vel.x, ST.vel.z) + Math.PI; let d = want - ST.face; d = Math.atan2(Math.sin(d), Math.cos(d)); ST.face += d * Math.min(1, dt * 8); }
+    HERO_MOVE.value += (Math.min(1, hv / (ST.fly ? 9 : 4)) - HERO_MOVE.value) * Math.min(1, dt * 3);
+    if (hv > .3) { const want = Math.atan2(ST.vel.x, ST.vel.z); let d = want - ST.face; d = Math.atan2(Math.sin(d), Math.cos(d)); ST.face += d * Math.min(1, dt * 8); }
     // 姿态: 走路上下起伏 / 飞行前倾
-    if (ST.fly) { heroBody.rotation.x += ((hv > 1 ? .45 : .08) - heroBody.rotation.x) * Math.min(1, dt * 3); heroBody.position.y = Math.sin(now * 1.8) * .12; }
+    if (ST.fly) { heroBody.rotation.x += ((hv > 1 ? .42 : .06) - heroBody.rotation.x) * Math.min(1, dt * 3); heroBody.position.y = Math.sin(now * 1.8) * .12; }
     else { heroBody.rotation.x += ((hv > .5 ? .06 : 0) - heroBody.rotation.x) * Math.min(1, dt * 6); heroBody.position.y = hv > .5 ? Math.abs(Math.sin(now * (run ? 11 : 7.5))) * .05 : 0;
       heroBody.rotation.z = hv > .5 ? Math.sin(now * (run ? 5.5 : 3.75)) * .04 : 0; }
     const ch = ST.fly ? .9 : 1.3; camTarget.copy(ST.pos).add(new THREE.Vector3(0, ch, 0));
@@ -558,7 +653,14 @@ function frame() {
   const gy = groundAt(ST.pos.x, ST.pos.z); heroShadow.position.set(ST.pos.x, gy + .04, ST.pos.z); const hs = Math.max(.2, 1 - (ST.pos.y - gy) / 25); heroShadow.scale.setScalar(hs); heroShadow.material.opacity = .28 * hs;
   for (const p of trail) if (p.life > 0) { p.life -= dt * .9; p.m.position.addScaledVector(p.v, dt); p.m.rotation.x += dt * 3; p.m.rotation.y += dt * 2; p.m.material.opacity = p.life * .8; }
   camera.lookAt(lookAt);
+  { const v = hero.position.clone(); v.y += HERO_H + .35; v.project(camera);
+    if (v.z < 1 && ST.mode === 'free') { plate.style.opacity = 1; plate.style.left = ((v.x + 1) / 2 * innerWidth) + 'px'; plate.style.top = ((1 - v.y) / 2 * innerHeight) + 'px'; }
+    else plate.style.opacity = 0; }
   sun.position.copy(ST.pos).addScaledVector(sunDir, 80); sun.target.position.copy(ST.pos);
+  { const a = pollen.pts.geometry.attributes.position; for (let i = 0; i < pollen.N; i++) { const sd = pollen.seed[i];
+      let x = a.getX(i) + Math.sin(now * .3 + sd) * dt * .6, y = a.getY(i) + Math.sin(now * .5 + sd * 2) * dt * .25, z = a.getZ(i) + Math.cos(now * .25 + sd) * dt * .6;
+      if (x - ST.pos.x > 25) x -= 50; if (x - ST.pos.x < -25) x += 50; if (z - ST.pos.z > 25) z -= 50; if (z - ST.pos.z < -25) z += 50;
+      const gh = H(x, z); if (y < gh + .2) y = gh + 6; if (y > gh + 8) y = gh + .4; a.setXYZ(i, x, y, z); } a.needsUpdate = true; }
   // 锦鲤
   for (const k of kois) { const a = k.ph + now * k.sp; const x = Math.cos(a) * k.r + Math.sin(now * .3 + k.ph) * .8, z = Math.sin(a) * k.r;
     const nx = Math.cos(a + .05 * Math.sign(k.sp)) * k.r + Math.sin((now + .05) * .3 + k.ph) * .8, nz = Math.sin(a + .05 * Math.sign(k.sp)) * k.r;
@@ -575,8 +677,9 @@ function frame() {
   for (const c of clouds) c.material.opacity = camera.position.y > 60 ? .8 : .5;
   if (nameT && performance.now() - nameT > 2200) { ui.name.style.opacity = 0; nameT = 0; }
   scene.fog.near = 120 + Math.max(0, camera.position.y - 20) * 1.5; scene.fog.far = 700 + Math.max(0, camera.position.y - 20) * 2.5;
-  renderer.render(scene, camera); requestAnimationFrame(frame);
+  if (composer) composer.render(); else renderer.render(scene, camera);
+  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); if (composer) composer.setSize(innerWidth, innerHeight); });
 window.__garden = { ST, scene, camera };
