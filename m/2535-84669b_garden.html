@@ -1,6 +1,7 @@
 <!doctype html><html lang=zh-CN><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>小莹莹 的花圃</title>
+<script async src="../lib/es-module-shims.js"></script>
 <script type=importmap>{"imports":{"three":"../lib/three.module.min.js","three/addons/":"../lib/jsm/"}}</script>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#cfe3f2;touch-action:none;-webkit-user-select:none;user-select:none;font-family:"Songti SC","STSong","Noto Serif SC",serif}
@@ -37,8 +38,20 @@ const T = matchMedia('(pointer:coarse)').matches; if (T) document.body.classList
 document.getElementById('hint').textContent = T ? '左下摇杆走/飞 · 右侧拖动转视角 · 双指缩放 · 起飞/降落按钮 · 点花看名字'
   : 'WASD 移动(Shift 跑) · 空格 起飞/上升 · C 下降 · L 降落 · 拖动鼠标转视角 · 滚轮缩放 · 点花看名字';
 </script>
+<script>
+(function () {                                   // 加载页: 出错显示原因, 太久提示网络
+  var l = document.getElementById('load');
+  window.__gardenFail = function (msg) { if (!l) return; l.style.opacity = 1;
+    l.innerHTML = '<div style="max-width:80vw;text-align:center;line-height:1.8">花圃加载失败<br><small style="color:#b8322a">' + msg +
+      '</small><br><small>浏览器：' + navigator.userAgent.replace(/</g, '') + '</small><br><small>建议用最新版 Chrome / Edge / Safari 打开</small></div>'; };
+  window.addEventListener('error', function (e) { if (document.getElementById('load')) window.__gardenFail((e.message || '脚本错误') + ' ' + (e.filename || '')); });
+  window.addEventListener('unhandledrejection', function (e) { if (document.getElementById('load')) window.__gardenFail(String(e.reason && e.reason.message || e.reason)); });
+  setTimeout(function () { var x = document.getElementById('load'); if (x && x.textContent.indexOf('失败') < 0) x.textContent = '花圃仍在加载…网络较慢请稍候（首次约需下载 7MB）'; }, 20000);
+  if (!window.WebGLRenderingContext) window.__gardenFail('这个浏览器不支持 3D(WebGL)');
+})();
+</script>
 <script type=module>
-import '../garden/garden3d.js';
-const l = document.getElementById('load'); l.style.opacity = 0; setTimeout(() => l.remove(), 900);
+import('../garden/garden3d.js').then(() => { const l = document.getElementById('load'); if (l) { l.style.opacity = 0; setTimeout(() => l.remove(), 900); } })
+  .catch(e => window.__gardenFail(String(e && e.message || e)));
 </script>
 </body></html>
