@@ -1,122 +1,77 @@
-<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>葡萄 · In-N-Out 公会</title><style>
-:root{--bg:#fbf6ee;--fg:#3a2c22;--mut:#8f7f70;--line:#eadfce;--card:#fffaf2;--gold:#c99a3c;--ok:#2f7d4f;--low:#c0392b;--lowbg:#fdecea;--max:#1f5fa8;--gap:#b07d12;--acc:#b2456e}
-@media (prefers-color-scheme:dark){:root{--bg:#1c1915;--fg:#efe6da;--mut:#a89a8a;--line:#3a332b;--card:#26221c;--gold:#e0b65a;--ok:#6cc28f;--low:#ff7b6b;--lowbg:#3b2220;--max:#7fb0f0;--gap:#e0b04a;--acc:#f08bb0}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
-a{color:inherit}a.mn{color:var(--acc);text-decoration:none;border-bottom:1px dashed currentColor}
-h1{font-size:20px;margin:0}h2{font-size:16px;margin:22px 0 8px}.mut{color:var(--mut)}
-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
-th,td{border-bottom:1px solid var(--line);padding:6px 7px;text-align:right;white-space:nowrap}
-th:first-child,td:first-child,td.l,th.l{text-align:left}th{color:var(--mut);font-weight:600;font-size:12px}
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>葡萄 · 花笺名帖</title><style>
+:root{--bg:#f7f0e3;--fg:#3b3230;--mut:#7a6a5c;--line:#e6d9c0;--card:#fffdf7;--gold:#c4a15a;--ok:#2f7d5e;--low:#b8322a;--lowbg:#f8e3df;
+  --max:#2f6f8f;--gap:#a87a1c;--acc:#b2456e;--ou:#d98c97;--ou2:#f3d9dc;--qing:#7fb3a3;--zhu:#b8322a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+a{color:inherit}a.mn{color:var(--acc);text-decoration:none;border-bottom:1px dotted currentColor}
+h1,h2,h3{font-family:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC","SimSun",serif;letter-spacing:2px}
+h1{font-size:20px;margin:6px 0 4px}h2{font-size:16px;margin:24px 0 10px;display:flex;align-items:center;gap:10px}
+h2:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--gold),#0000)}.mut{color:var(--mut)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;background:var(--card)}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child,td.l,th.l{text-align:left}th{color:var(--mut);font-weight:600;font-size:12px;background:#f3ead8}
 td.low{color:var(--low);background:var(--lowbg);font-weight:600}td.ok{color:var(--ok)}td.max{color:var(--max);font-weight:600}
 td.gap,td.miss{color:var(--gap)}td.na{color:var(--mut)}.tag{font-size:11px;color:var(--mut);margin-left:4px}
-.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -12px;padding:0 12px}
-ul{margin:4px 0 0 18px;padding:0}li{margin:2px 0}.legend span{margin-right:14px}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:8px;box-shadow:0 2px 8px #7a5a2a12}
+ul{margin:4px 0 0 18px;padding:0}li{margin:3px 0}.legend span{margin-right:14px}
 .chip{display:inline-block;font-size:11px;padding:0 6px;border-radius:9px;background:var(--line);color:var(--mut);margin:0 2px}
+hr{border:0;border-top:1px solid var(--line)!important}
 
-body{background:#0e1630}
-.bg{position:fixed;inset:0;background-size:cover;background-position:center top;z-index:-2}
-.bg:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 35%,#0b1226cc 75%,#0b1226 100%)}
-.petals{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
-.petals img{position:absolute;opacity:.92;filter:drop-shadow(0 4px 6px #0005);animation:sway 7s ease-in-out infinite alternate}
-@keyframes sway{from{transform:translateY(0) rotate(var(--r))}to{transform:translateY(-10px) rotate(calc(var(--r) + 6deg))}}
-.top{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;color:#fff3d6;font-size:13px}
-.top a{color:#fff3d6;text-decoration:none;background:#0006;padding:4px 10px;border-radius:14px}
-.hero{position:relative;min-height:84vh;display:flex;align-items:flex-end;justify-content:center;padding:0 12px}
-.hero .outfit{height:62vh;max-height:620px;width:auto;image-rendering:auto;filter:drop-shadow(0 0 3px #fff8) drop-shadow(0 12px 14px #0009);margin-bottom:96px;animation:breathe 6s ease-in-out infinite alternate}
-@keyframes breathe{from{transform:translateY(0)}to{transform:translateY(-6px)}}
-.namecard{position:absolute;left:12px;right:12px;bottom:14px;margin:auto;max-width:560px;
-  background:linear-gradient(180deg,#fff8ecee,#fbeedbee);border:2px solid #d9b56a;border-radius:18px;padding:12px 14px;color:#3a2c22;
-  box-shadow:0 6px 22px #0006;display:flex;gap:12px;align-items:center}
-.namecard .av{width:64px;height:64px;border-radius:50%;border:3px solid #e9c77d;object-fit:cover;background:#fff}
-.namecard h1{font-size:20px}.namecard .sid{font-size:12px;color:#8f7f70}
-.wrap{max-width:760px;margin:0 auto;padding:6px 12px 40px}
-.panel{background:linear-gradient(180deg,#fffaf2f2,#fbf1e2f2);color:#3a2c22;border:1.5px solid #e2c48a;border-radius:16px;padding:12px 14px;margin:12px 0;
-  box-shadow:0 4px 16px #0004;position:relative}
-.panel h2{margin:0 0 8px;font-size:16px;color:#8a5a1c;display:flex;align-items:center;gap:6px}
-.panel h2:before{content:"❀";color:#d9879f}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.stat{background:#fff;border:1px solid #f0dfc2;border-radius:12px;padding:8px;text-align:center}
-.stat b{display:block;font-size:18px;color:#b2456e}.stat span{font-size:11px;color:#8f7f70}
-.rings{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
-.ring{width:86px;height:86px;border-radius:50%;margin:0 auto 4px;display:grid;place-items:center;
-  background:conic-gradient(#5dbb63 calc(var(--p)*1%),#e9dcc6 0)}
-.ring i{width:70px;height:70px;border-radius:50%;background:#fffaf2;display:grid;place-items:center;font-style:normal;font-size:12px;color:#5a4636}
-.ring+b{font-size:12px;color:#8a5a1c}
-.badges span{display:inline-block;margin:3px 4px 0 0;padding:2px 9px;border-radius:12px;font-size:12px;
-  background:linear-gradient(90deg,#efe0ff,#ffe3ef);color:#7b3f8f;border:1px solid #e2c8f0}
-.sig{white-space:pre-line;background:#fff;border-radius:10px;padding:8px 10px;border:1px dashed #e2c48a;margin-top:8px;font-size:13px}
-.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px}.kv b{color:#8f7f70;font-weight:500}
-.fl{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
-.fl div{background:#fff;border:1px solid #f0dfc2;border-radius:12px;padding:6px 4px;text-align:center;font-size:11px;line-height:1.3;position:relative}
-.fl img{width:52px;height:52px;object-fit:contain;display:block;margin:0 auto 2px}
-.fl .lv{position:absolute;top:3px;left:4px;background:#b2456e;color:#fff;border-radius:8px;padding:0 5px;font-size:10px}
-.fl .src{display:block;color:#a08b74;font-size:10px}
-.filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
-.filters button{border:1px solid #e2c48a;background:#fff;color:#8a5a1c;border-radius:14px;padding:3px 10px;font:inherit;font-size:12px}
-.filters button.on{background:#b2456e;color:#fff;border-color:#b2456e}
-.panel table{font-size:13px}.panel th,.panel td{border-color:#f0dfc2}
-.days{display:flex;gap:3px;align-items:flex-end;height:70px;margin-top:6px}
-.days div{flex:1;background:#5dbb63;border-radius:3px 3px 0 0;min-height:2px;position:relative}
-.days div.low{background:#e0705f}.days div.na{background:#ddd}
-.foot{color:#e8d6ad;text-align:center;font-size:12px;margin-top:18px}
-.pending{color:#8f7f70;font-size:13px}
-
-body{background:#120f0c}
-.stage{position:relative;width:100%;max-width:640px;margin:0 auto;aspect-ratio:9/16;max-height:100vh;overflow:hidden;
-  box-shadow:0 0 60px #000c;--w:min(100vw,640px)}
-@media (min-aspect-ratio:9/16){.stage{width:auto;height:100vh;aspect-ratio:9/16}}
-.sbg{position:absolute;inset:0;background-size:cover;background-position:center 30%;filter:saturate(1.05)}
-.stage img[class^=fl]{position:absolute;transform-origin:50% 100%;animation:sw 5.5s ease-in-out infinite alternate;animation-delay:var(--d);pointer-events:none}
-.stage .fl2{filter:blur(.6px) saturate(.9) brightness(1.02);opacity:.95}
-.stage .fl3{filter:drop-shadow(0 4px 4px #0003)}
-.stage .fl6{filter:drop-shadow(0 8px 10px #0005)}
-@keyframes sw{from{transform:rotate(-2.2deg)}to{transform:rotate(2.2deg)}}
-.charwrap{position:absolute;left:50%;bottom:6%;width:62%;transform:translateX(-50%);z-index:5}
-.charwrap .char{width:100%;display:block;filter:drop-shadow(0 0 2px #fff9) drop-shadow(0 10px 12px #0006)}
-.charwrap .shadow{position:absolute;left:18%;right:18%;bottom:-1.5%;height:5%;background:radial-gradient(#0006,#0000 70%);z-index:-1}
-.fog{position:absolute;left:0;right:0;bottom:0;height:22%;background:linear-gradient(#0000,#120f0ccc);z-index:7;pointer-events:none}
-.gear{position:absolute;top:22%;display:flex;flex-direction:column;gap:2.2vh;z-index:8}
-.gear.l{left:2.5%}.gear.r{right:2.5%;align-items:flex-end}
-.gs{position:relative;width:calc(var(--w)*.135);aspect-ratio:1;border:2px solid var(--c);border-radius:10px;
-  background:radial-gradient(circle at 50% 40%,#3a2c1f,#15110d);box-shadow:0 0 10px var(--c),inset 0 0 8px #000a}
-.gs img{width:100%;height:100%;object-fit:contain;padding:8%}
-.gs b{position:absolute;right:-6px;bottom:-6px;background:#15110d;color:#ffd77a;border:1px solid var(--c);border-radius:8px;font-size:11px;padding:0 4px}
-.gs span{position:absolute;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:11px;color:#fff3d6;text-shadow:0 1px 3px #000,0 0 6px #000;
-  pointer-events:none;opacity:.95}
-.gear.l .gs span{left:calc(100% + 6px)}.gear.r .gs span{right:calc(100% + 6px)}
-.head{position:absolute;top:0;left:0;right:0;z-index:9;padding:12px 14px 30px;text-align:center;
-  background:linear-gradient(#0009,#0000);color:#fff3d6}
-.head .nm{font-size:24px;font-weight:800;letter-spacing:1px;text-shadow:0 2px 6px #000}
-.head .ti{font-size:13px;color:#ffd77a;text-shadow:0 1px 4px #000}
-.head .sub{font-size:12px;color:#f2e6cf;text-shadow:0 1px 3px #000}
-.head a{position:absolute;left:10px;top:12px;font-size:12px;color:#fff3d6;text-decoration:none;background:#0007;padding:3px 9px;border-radius:12px}
-.wrap .panel{background:linear-gradient(180deg,#221b14f0,#18130ef0);color:#efe3cf;border:1px solid #8a6a32;box-shadow:0 0 0 1px #000,0 6px 18px #0008}
-.wrap .panel h2{color:#ffd77a}.wrap .panel h2:before{color:#e07fa0}
-.wrap .stat{background:#2b2219;border-color:#5a4526}.wrap .stat b{color:#ffd77a}.wrap .stat span{color:#bfae93}
-.wrap .ring{background:conic-gradient(#5dbb63 calc(var(--p)*1%),#3d3226 0)}.wrap .ring i{background:#1d1711;color:#efe3cf}.wrap .ring+b{color:#ffd77a}
-.wrap .sig{background:#2b2219;border-color:#5a4526}.wrap .kv b{color:#bfae93}
-.wrap .fl div{background:#2b2219;border-color:#5a4526;color:#efe3cf}.wrap .fl .src{color:#a8977c}
-.wrap .filters button{background:#2b2219;color:#ffd77a;border-color:#5a4526}.wrap .filters button.on{background:#b2456e;color:#fff}
-.wrap .panel th,.wrap .panel td{border-color:#3d3226}.wrap .panel th{color:#bfae93}
-.wrap .badges span{background:linear-gradient(90deg,#3b2a4a,#4a2a3a);color:#f6d7ff;border-color:#6a4a7a}
-.wrap .days div.na{background:#3d3226}
-.wrap .mut,.wrap .pending{color:#a8977c}
-
-.shop .sbg{background-position:center 20%;filter:saturate(1.05) brightness(.97)}
-.shop .shelf{position:absolute;display:flex;align-items:flex-end;justify-content:space-around;gap:2%;width:34%;height:14%;z-index:3;padding:0 2%}
-.shop .shelf img{height:100%;width:auto;max-width:48%;object-fit:contain;filter:drop-shadow(0 5px 4px #0005)}
-.shop .shelf i{position:absolute;left:0;right:0;bottom:-7px;height:9px;border-radius:2px;
-  background:linear-gradient(#c58a4f,#8a5a2b);box-shadow:0 4px 6px #0006}
-.shop .l1{left:1%;top:22%}.shop .l2{left:1%;top:41%}.shop .r1{right:1%;top:22%}.shop .r2{right:1%;top:41%}
-.shop .charwrap{bottom:9%;width:60%;z-index:4}
-.shop .counter{position:absolute;left:-2%;right:-2%;bottom:0;height:23%;z-index:6;
-  background:url('../img/bg/counter.webp') center top/100% 100% no-repeat;filter:drop-shadow(0 -6px 10px #0004)}
-.shop .counter img{position:absolute;filter:drop-shadow(0 6px 5px #0006)}
-.shop .counter .work{left:50%;bottom:72%;height:62%;transform:translateX(-50%)}
-.shop .counter .c0{left:6%;bottom:73%;height:48%}.shop .counter .c1{right:6%;bottom:73%;height:48%}
-.shop .counter .loose{bottom:70%;width:15%;transform:rotate(var(--r));transform-origin:50% 80%;opacity:.95}
-.tg{display:inline-block;font-size:11px;line-height:16px;padding:0 5px;border-radius:8px;margin-left:4px;vertical-align:1px;font-weight:600}.tg-董事会{background:#efe3c4;color:#7a5410}.tg-柱石{background:#dbe9f7;color:#1f5fa8}@media (prefers-color-scheme:dark){.tg-董事会{background:#4a3c1c;color:#f0cf83}.tg-柱石{background:#1f3550;color:#9cc4f2}}</style><body><section class=stage><div class=sbg style="background-image:url('../img/bg/花田晴野.webp')"></div><img class=fl2 src='../img/f/b23020.webp' style='left:-6.4%;top:51.9%;width:11.5%;z-index:2;--d:-4.2s' alt=''><img class=fl2 src='../img/f/b23136.webp' style='left:10.4%;top:49.1%;width:11.2%;z-index:2;--d:-4.8s' alt=''><img class=fl2 src='../img/f/b23150.webp' style='left:22.4%;top:49.1%;width:12.0%;z-index:2;--d:-0.7s' alt=''><img class=fl2 src='../img/f/b23122.webp' style='left:36.0%;top:49.8%;width:10.2%;z-index:2;--d:-1.5s' alt=''><img class=fl2 src='../img/f/b23032.webp' style='left:48.5%;top:49.7%;width:11.6%;z-index:2;--d:-1.3s' alt=''><img class=fl2 src='../img/f/b23037.webp' style='left:63.0%;top:50.0%;width:10.9%;z-index:2;--d:-0.1s' alt=''><img class=fl2 src='../img/f/b23315.webp' style='left:76.9%;top:49.6%;width:11.5%;z-index:2;--d:-3.2s' alt=''><img class=fl2 src='../img/f/b23033.webp' style='left:87.0%;top:51.3%;width:10.1%;z-index:2;--d:-0.9s' alt=''><img class=fl3 src='../img/f/b23023.webp' style='left:3.5%;top:57.4%;width:15.0%;z-index:3;--d:-3.9s' alt=''><img class=fl3 src='../img/f/b23104.webp' style='left:82.3%;top:58.0%;width:16.5%;z-index:3;--d:-2.0s' alt=''><img class=fl3 src='../img/f/b23036.webp' style='left:11.2%;top:59.1%;width:15.8%;z-index:3;--d:-4.2s' alt=''><img class=fl3 src='../img/f/b23041.webp' style='left:74.2%;top:59.2%;width:16.9%;z-index:3;--d:-3.1s' alt=''><img class=fl3 src='../img/f/b23025.webp' style='left:16.0%;top:61.2%;width:14.9%;z-index:3;--d:-0.2s' alt=''><img class=fl3 src='../img/f/b23081.webp' style='left:67.4%;top:61.2%;width:16.3%;z-index:3;--d:-1.0s' alt=''><img class=fl3 src='../img/f/b23067.webp' style='left:22.5%;top:63.0%;width:16.8%;z-index:3;--d:-0.4s' alt=''><img class=fl3 src='../img/f/b23074.webp' style='left:60.7%;top:63.1%;width:15.1%;z-index:3;--d:-0.5s' alt=''><img class=fl3 src='../img/f/b23017.webp' style='left:32.3%;top:65.7%;width:16.7%;z-index:3;--d:-3.4s' alt=''><img class=fl3 src='../img/f/b23024.webp' style='left:52.7%;top:65.5%;width:16.4%;z-index:3;--d:-4.7s' alt=''><img class=fl6 src='../img/f/b23362.webp' style='left:-7.0%;top:66.0%;width:30.0%;z-index:6;--d:-2.2s' alt=''><img class=fl6 src='../img/f/b23040.webp' style='left:77.0%;top:66.0%;width:30.0%;z-index:6;--d:-3.0s' alt=''><img class=fl6 src='../img/f/b23342.webp' style='left:10.0%;top:74.0%;width:25.0%;z-index:6;--d:-3.7s' alt=''><img class=fl6 src='../img/f/b23339.webp' style='left:65.0%;top:74.0%;width:25.0%;z-index:6;--d:-0.3s' alt=''><img class=fl6 src='../img/f/b23107.webp' style='left:-2.0%;top:82.0%;width:22.0%;z-index:6;--d:-5.8s' alt=''><img class=fl6 src='../img/f/b23019.webp' style='left:80.0%;top:82.0%;width:22.0%;z-index:6;--d:-4.5s' alt=''><div class=charwrap><div style='color:#fff3d6;text-align:center;padding-top:40%;text-shadow:0 1px 3px #000'>游戏形象待抓取</div><div class=shadow></div></div><div class='gear l'><div class=gs style='--c:#d9b56a' title='朱橙魔杖花'><img src='../img/f/t23342.webp' alt=''><span>朱橙魔杖花</span></div><div class=gs style='--c:#d9b56a' title='赤焰火焰兰'><img src='../img/f/t23107.webp' alt=''><span>赤焰火焰兰</span></div><div class=gs style='--c:#d9b56a' title='小苍兰'><img src='../img/f/t23019.webp' alt=''><span>小苍兰</span></div><div class=gs style='--c:#d9b56a' title='明黄如意菊'><img src='../img/f/t23036.webp' alt=''><span>明黄如意菊</span></div></div><div class='gear r'><div class=gs style='--c:#d9b56a' title='星夜奇遇'><img src='../img/f/t23339.webp' alt=''><span>星夜奇遇</span></div><div class=gs style='--c:#d9b56a' title='霞粉铁线莲'><img src='../img/f/t23362.webp' alt=''><span>霞粉铁线莲</span></div><div class=gs style='--c:#d9b56a' title='浅橘如意菊'><img src='../img/f/t23040.webp' alt=''><span>浅橘如意菊</span></div><div class=gs style='--c:#d9b56a' title='金盏菊'><img src='../img/f/t23023.webp' alt=''><span>金盏菊</span></div></div><div class=head><a href='../index.html#members'>← 公会</a><div class=nm>葡萄</div><div class=ti></div><div class=sub>成员 · In-N-Out 公会 · s4215</div></div><div class=fog></div></section><div class=wrap><div class=panel><h2>个人信息</h2><div class=stats><div class=stat><b>—</b><span>等级</span></div><div class=stat><b>—</b><span>魅力</span></div><div class=stat><b>—</b><span>礼仪分</span></div><div class=stat><b>280</b><span>历史建设</span></div><div class=stat><b>280</b><span>近7天建设</span></div><div class=stat><b>32</b><span>拥有花朵</span></div></div><div class=kv style='margin-top:10px'><b>职位</b><span>成员</span><b>加入公会</b><span>2026-11-30（开始记录日，实际可能更早）</span><b>资料</b><span class=pending>游戏个人信息还没抓取</span></div></div><div class=panel><h2>公会建设 · 近 14 天</h2><div class=days><div class='na' style='height:3%' title='11-21 未采集'></div><div class='na' style='height:3%' title='11-22 未采集'></div><div class='na' style='height:3%' title='11-23 未采集'></div><div class='na' style='height:3%' title='11-24 未采集'></div><div class='na' style='height:3%' title='11-25 未采集'></div><div class='na' style='height:3%' title='11-26 未采集'></div><div class='na' style='height:3%' title='11-27 未采集'></div><div class='na' style='height:3%' title='11-28 未采集'></div><div class='na' style='height:3%' title='11-29 未采集'></div><div class='low' style='height:3%' title='11-30 0'></div><div class='' style='height:58%' title='12-01 70'></div><div class='' style='height:58%' title='12-02 70'></div><div class='' style='height:58%' title='12-03 70'></div><div class='' style='height:58%' title='12-04 70'></div></div><div class=mut style='font-size:11px;display:flex;justify-content:space-between'><span>11-21</span><span>每日最低 70 · 红=未达标</span><span>12-04</span></div></div><div class=panel><h2>历次公会战</h2><table><tr><th class=l>期</th><th>任务次数</th><th>竞赛积分</th></tr><tr><td class=l>12/06 截止（本期）</td><td>—</td><td>—</td></tr></table></div><div class=panel><h2>鲜花分享</h2><p class=pending>还没有分享记录（每晚 23 点记录）</p></div><div class=panel><h2>拥有的花朵（32）</h2><div class=filters><button class=on data-s=all>全部</button><button data-s='田地'>田地</button><button data-s='花展'>花展</button></div><div class=fl><div data-s='田地'><img src='../img/f/t23032.webp' loading=lazy alt=''>合欢花<span class=src>田地</span></div><div data-s='田地'><img src='../img/f/t23041.webp' loading=lazy alt=''>嫩绿洋桔梗<span class=src>田地</span></div><div data-s='田地'><img src='../img/f/t23019.webp' loading=lazy alt=''>小苍兰<span class=src>田地</span></div><div data-s='田地'><img src='../img/f/t23017.webp' loading=lazy alt=''>山茶花<span class=src>田地</span></div><div data-s='田地'><img src='../img/f/t23036.webp' loading=lazy alt=''>明黄如意菊<span class=src>田地</span></div><div data-s='花展'><img src='../img/f/t23339.webp' loading=lazy alt=''>星夜奇遇<span class=src>花展</span></div><div data-s='田地'>暖橙兜兰<span class=src>田地</span></div><div data-s='田地'><img src='../img/f/t23342.webp' loading=lazy alt=''>朱橙魔杖花<span class=src>田地</span></div><div data-s='田地'><img src='../img/f/t23037.webp' loading=lazy alt=''>栀子花<span class=src>田地</span></div><div data-s='田地'><img src='../img/f/t23024.webp' loading=lazy alt=''>水仙花<span class=src>田地</span></div><div data-s='田地'><img src='../img/f/t23122.webp' loading=lazy alt=''>水红落新妇<span class=src>田地</span></div><div data-s='田地'><img src='../img/f/t23040.webp' loading=lazy alt=''>浅橘如意菊<span class=src>田地</span></div><div data-s='田地'>浅粉光萤草<span class=src>田地</span></div><div data-s='田地'><img src='../img/f/t23136.webp' loading=lazy alt=''>浅蓝落新妇<span class=src>田地</span></div><div data-s='田地'><img src='../img/f/t23067.webp' loading=lazy alt=''>淡粉矮牵牛<span class=src>田地</span></div><div data-s='田地'>琵琶弦韵<span class=src>田地</span></div><div data-s='田地'><img src='../img/f/t23081.webp' loading=lazy alt=''>碧落月见草<span class=src>田地</span></div><div data-s='田地'><img src='../img/f/t23033.webp' loading=lazy alt=''>粉色风信子<span class=src>田地</span></div><div data-s='田地'>纯白月光花<span class=src>田地</span></div><div data-s='花展'>绯夜蔷歌<span class=src>花展</span></div><div data-s='田地'><img src='../img/f/t23020.webp' loading=lazy alt=''>蓝绣球<span class=src>田地</span></div><div data-s='田地'><img src='../img/f/t23074.webp' loading=lazy alt=''>薄藤铁线莲<span class=src>田地</span></div><div data-s='花展'>蜜糖绒爪<span class=src>花展</span></div><div data-s='田地'><img src='../img/f/t23107.webp' loading=lazy alt=''>赤焰火焰兰<span class=src>田地</span></div><div data-s='花展'><img src='../img/f/t23104.webp' loading=lazy alt=''>轻紫大花葱<span class=src>花展</span></div><div data-s='花展'>金桂衔灯<span class=src>花展</span></div><div data-s='田地'><img src='../img/f/t23023.webp' loading=lazy alt=''>金盏菊<span class=src>田地</span></div><div data-s='田地'><img src='../img/f/t23362.webp' loading=lazy alt=''>霞粉铁线莲<span class=src>田地</span></div><div data-s='田地'><img src='../img/f/t23025.webp' loading=lazy alt=''>非洲菊<span class=src>田地</span></div><div data-s='田地'>鹅黄兜兰<span class=src>田地</span></div><div data-s='花展'><img src='../img/f/t23315.webp' loading=lazy alt=''>鹤寄星河<span class=src>花展</span></div><div data-s='花展'><img src='../img/f/t23150.webp' loading=lazy alt=''>黛紫虞美人<span class=src>花展</span></div></div><p class=mut style='font-size:11px'>来源：小程序=换花助手登记 · 田地=拜访看到在种 · 花展=个人花展展出 · 摘花=摘花记录 · 游戏数据=本人账号</p></div><div class=foot>更新于 北京时间 12-04 18:19</div></div><script>
-document.querySelectorAll('.filters button').forEach(b=>b.onclick=()=>{
- document.querySelectorAll('.filters button').forEach(x=>x.classList.toggle('on',x==b));
- const s=b.dataset.s;document.querySelectorAll('.fl>div').forEach(d=>d.style.display=(s=='all'||d.dataset.s.includes(s))?'':'none')});
-</script></body></html>
+:root{--xuan:#f7f0e3;--xuan2:#efe4d0;--ink:#3b3230;--ink2:#7a6a5c;--ou:#d98c97;--ou2:#f3d9dc;--qing:#7fb3a3;--jin:#c4a15a;--zhu:#b8322a}
+body{background:var(--xuan);color:var(--ink);font-family:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC","SimSun",serif}
+.paper{background-color:var(--xuan);background-image:
+  radial-gradient(circle at 20% 30%,#0000000a 0 1px,#0000 2px),radial-gradient(circle at 70% 80%,#00000008 0 1px,#0000 2px),
+  linear-gradient(180deg,#fffaf0,var(--xuan));background-size:7px 7px,11px 11px,100% 100%}
+.scene{position:relative;height:86vh;min-height:560px;max-height:900px;overflow:hidden;background-size:cover;background-position:center 35%}
+.scene:after{content:"";position:absolute;left:0;right:0;bottom:0;height:22%;background:linear-gradient(#0000,var(--xuan));pointer-events:none}
+.scene .char{position:absolute;left:50%;bottom:7%;height:74%;transform:translateX(-50%);filter:drop-shadow(0 12px 10px #0004);z-index:2}
+.scene .back{position:absolute;left:12px;top:12px;z-index:4;font:13px/1 -apple-system,"PingFang SC",sans-serif;color:#fff;text-decoration:none;
+  background:#0005;padding:6px 11px;border-radius:14px;backdrop-filter:blur(4px)}
+.mingtie{position:absolute;right:5%;top:9%;z-index:3;display:flex;flex-direction:column;align-items:center;gap:12px}
+.tiqian{writing-mode:vertical-rl;background:linear-gradient(90deg,#fdf8ee,#f3e8d4);
+  border:1px solid var(--jin);outline:3px double #c4a15a88;outline-offset:3px;padding:16px 9px;box-shadow:0 6px 16px #0003;
+  letter-spacing:6px;color:var(--ink)}
+.tiqian b{font-size:26px;font-weight:700}.tiqian small{display:block;font-size:12px;color:var(--ink2);letter-spacing:3px;margin-top:6px}
+.seals{display:flex;flex-direction:column;gap:8px}
+.seal{width:38px;height:38px;border:2px solid var(--zhu);color:var(--zhu);background:#fff8f2cc;border-radius:4px;
+  display:grid;place-items:center;font-size:13px;line-height:1.05;text-align:center;font-weight:700;transform:rotate(-6deg);box-shadow:inset 0 0 0 2px #fff8f2}
+.seal.s2{transform:rotate(5deg);color:#2f6f5e;border-color:#2f6f5e}
+.motto{position:absolute;left:6%;top:12%;z-index:3;writing-mode:vertical-rl;color:#fffdf6;font-size:14px;letter-spacing:5px;
+  text-shadow:0 1px 4px #000a;max-height:46%;white-space:pre-line}
+.line{max-width:640px;margin:-34px auto 0;position:relative;z-index:3;text-align:center;padding:0 14px}
+.line .tl{display:inline-block;background:var(--xuan);border:1px solid var(--jin);border-radius:22px;padding:8px 16px;font-size:14px;color:var(--ink);
+  box-shadow:0 4px 14px #0001}
+.line .tl em{font-style:normal;color:var(--zhu);font-weight:700;margin:0 2px}
+.sec{max-width:640px;margin:0 auto;padding:22px 14px 0}
+.sec h3{font-size:17px;margin:0 0 10px;letter-spacing:4px;display:flex;align-items:center;gap:10px;color:var(--ink)}
+.sec h3:before,.sec h3:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#0000,var(--jin),#0000)}
+.pu{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 4px 14px;-webkit-overflow-scrolling:touch}
+.pu::-webkit-scrollbar{display:none}
+.card{flex:none;width:44%;max-width:180px;scroll-snap-align:start;position:relative;background:linear-gradient(180deg,#fffdf7,#f4ead8);
+  border:1px solid #e3d3b4;border-radius:6px;padding:10px 8px 10px;text-align:center;box-shadow:0 3px 10px #7a5a2a1a}
+.card:before{content:"";position:absolute;inset:4px;border:1px solid #e9dcc3;border-radius:4px;pointer-events:none}
+.card img{width:100%;height:150px;object-fit:contain;filter:drop-shadow(0 6px 6px #0002)}
+.card b{display:block;font-size:15px;margin-top:4px;letter-spacing:1px}
+.card .lv{position:absolute;top:8px;left:8px;font:700 12px/1 -apple-system,sans-serif;color:#fff;background:var(--ou);border-radius:10px;padding:3px 7px}
+.card .gd{position:absolute;top:8px;right:8px;font-size:11px;color:var(--gd);border:1px solid var(--gd);border-radius:3px;padding:1px 4px;background:#fffdf7}
+.card .src{font-size:11px;color:var(--ink2)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.tags span{font-size:12px;padding:3px 10px;border-radius:12px;background:var(--ou2);color:#8a3d4a;border:1px solid #ecc3c9}
+.tags span.t{background:#e3efe9;color:#2f6f5e;border-color:#bcd9cd}
+.rings3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
+.r3{width:78px;height:78px;border-radius:50%;margin:0 auto 4px;display:grid;place-items:center;
+  background:conic-gradient(var(--qing) calc(var(--p)*1%),#e9dfcc 0)}
+.r3 i{width:64px;height:64px;border-radius:50%;background:var(--xuan);display:grid;place-items:center;font:12px -apple-system,sans-serif;color:var(--ink)}
+details{background:linear-gradient(180deg,#fffdf7,#f6eddd);border:1px solid #e3d3b4;border-radius:8px;margin:10px 0;padding:0 12px}
+summary{list-style:none;cursor:pointer;padding:12px 0;font-size:15px;letter-spacing:2px;display:flex;justify-content:space-between}
+summary::-webkit-details-marker{display:none}summary:after{content:"展开 ›";font-size:12px;color:var(--ink2);letter-spacing:0}
+details[open] summary:after{content:"收起 ‹"}
+details .body{padding-bottom:12px;font-family:-apple-system,"PingFang SC",sans-serif}
+details table{font-size:13px}details th,details td{border-color:#eadfca}
+.bars{display:flex;gap:3px;align-items:flex-end;height:64px}
+.bars div{flex:1;background:var(--qing);border-radius:2px 2px 0 0;min-height:2px}.bars div.low{background:var(--ou)}.bars div.na{background:#e5dccb}
+.flg{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
+.flg div{text-align:center;font-size:11px;line-height:1.25;background:#fffdf7;border:1px solid #eee2cc;border-radius:6px;padding:4px 2px}
+.flg img{width:44px;height:44px;object-fit:contain;display:block;margin:0 auto}
+.foot2{text-align:center;color:var(--ink2);font-size:12px;padding:24px 0 30px;letter-spacing:2px}
+.foot2:before{content:"❀";display:block;color:var(--ou);font-size:16px;margin-bottom:4px}
+</style><body class=paper><section class=scene style="background-image:url('../img/bg/夜山明月.webp')"><a class=back href='../index.html#members'>‹ 公会</a><img class=char style='height:46%;bottom:20%' src='../img/f/b23362.webp' alt=''><div style='position:absolute;left:0;right:0;bottom:12%;text-align:center;z-index:3;color:#fffdf6;font-size:13px;letter-spacing:3px;text-shadow:0 1px 4px #000a'>游戏形象待采集</div><div class=mingtie><div class=tiqian><b>葡萄</b><small>成员</small></div><div class=seals></div></div></section><div class=line><span class=tl>入会第<em>5</em>天<small style='color:#7a6a5c'>（自 11-30 起记）</small> · 本周建设<em>280</em> · <em>32</em>种花</span></div><div class=sec><h3>花谱</h3><div class=pu><div class=card><img src='../img/f/b23032.webp' loading=lazy alt=''><b>合欢花</b><span class=src>田地</span></div><div class=card><img src='../img/f/b23041.webp' loading=lazy alt=''><b>嫩绿洋桔梗</b><span class=src>田地</span></div><div class=card><img src='../img/f/b23019.webp' loading=lazy alt=''><b>小苍兰</b><span class=src>田地</span></div><div class=card><img src='../img/f/b23017.webp' loading=lazy alt=''><b>山茶花</b><span class=src>田地</span></div><div class=card><img src='../img/f/b23036.webp' loading=lazy alt=''><b>明黄如意菊</b><span class=src>田地</span></div><div class=card><img src='../img/f/b23339.webp' loading=lazy alt=''><b>星夜奇遇</b><span class=src>花展</span></div><div class=card><img src='../img/f/b23342.webp' loading=lazy alt=''><b>朱橙魔杖花</b><span class=src>田地</span></div><div class=card><img src='../img/f/b23037.webp' loading=lazy alt=''><b>栀子花</b><span class=src>田地</span></div></div></div><div class=sec><h3>细目</h3><details><summary>名帖信息</summary><div class=body><table><tr><td class=l style='color:var(--ink2)'>区服</td><td class=l>s4215</td></tr><tr><td class=l style='color:var(--ink2)'>职位</td><td class=l>成员</td></tr><tr><td class=l style='color:var(--ink2)'>等级</td><td class=l>—</td></tr><tr><td class=l style='color:var(--ink2)'>魅力</td><td class=l>—</td></tr><tr><td class=l style='color:var(--ink2)'>礼仪分</td><td class=l>—</td></tr><tr><td class=l style='color:var(--ink2)'>历史建设</td><td class=l>280</td></tr><tr><td class=l style='color:var(--ink2)'>位置</td><td class=l>—</td></tr><tr><td class=l style='color:var(--ink2)'>闺蜜</td><td class=l>—</td></tr><tr><td class=l style='color:var(--ink2)'>资料更新</td><td class=l>未抓取</td></tr></table></div></details><details><summary>公会建设 · 近十四日</summary><div class=body><div class=bars><div class='na' style='height:3%' title='11-21 未采集'></div><div class='na' style='height:3%' title='11-22 未采集'></div><div class='na' style='height:3%' title='11-23 未采集'></div><div class='na' style='height:3%' title='11-24 未采集'></div><div class='na' style='height:3%' title='11-25 未采集'></div><div class='na' style='height:3%' title='11-26 未采集'></div><div class='na' style='height:3%' title='11-27 未采集'></div><div class='na' style='height:3%' title='11-28 未采集'></div><div class='na' style='height:3%' title='11-29 未采集'></div><div class='low' style='height:3%' title='11-30 0'></div><div class='' style='height:58%' title='12-01 70'></div><div class='' style='height:58%' title='12-02 70'></div><div class='' style='height:58%' title='12-03 70'></div><div class='' style='height:58%' title='12-04 70'></div></div><div style='display:flex;justify-content:space-between;font-size:11px;color:var(--ink2)'><span>11-21</span><span>每日最低 70</span><span>12-04</span></div></div></details><details><summary>历次公会战</summary><div class=body><table><tr><th class=l>期</th><th>任务</th><th>积分</th></tr><tr><td class=l>12月06日截止（本期）</td><td>—</td><td>—</td></tr></table></div></details><details><summary>鲜花分享</summary><div class=body>还没有分享记录（每晚 23 点记录）</div></details><details><summary>全部花朵 · 32 种</summary><div class=body><div class=flg><div><img src=../img/f/t23032.webp loading=lazy alt="">合欢花</div><div><img src=../img/f/t23041.webp loading=lazy alt="">嫩绿洋桔梗</div><div><img src=../img/f/t23019.webp loading=lazy alt="">小苍兰</div><div><img src=../img/f/t23017.webp loading=lazy alt="">山茶花</div><div><img src=../img/f/t23036.webp loading=lazy alt="">明黄如意菊</div><div><img src=../img/f/t23339.webp loading=lazy alt="">星夜奇遇</div><div>暖橙兜兰</div><div><img src=../img/f/t23342.webp loading=lazy alt="">朱橙魔杖花</div><div><img src=../img/f/t23037.webp loading=lazy alt="">栀子花</div><div><img src=../img/f/t23024.webp loading=lazy alt="">水仙花</div><div><img src=../img/f/t23122.webp loading=lazy alt="">水红落新妇</div><div><img src=../img/f/t23040.webp loading=lazy alt="">浅橘如意菊</div><div>浅粉光萤草</div><div><img src=../img/f/t23136.webp loading=lazy alt="">浅蓝落新妇</div><div><img src=../img/f/t23067.webp loading=lazy alt="">淡粉矮牵牛</div><div>琵琶弦韵</div><div><img src=../img/f/t23081.webp loading=lazy alt="">碧落月见草</div><div><img src=../img/f/t23033.webp loading=lazy alt="">粉色风信子</div><div>纯白月光花</div><div>绯夜蔷歌</div><div><img src=../img/f/t23020.webp loading=lazy alt="">蓝绣球</div><div><img src=../img/f/t23074.webp loading=lazy alt="">薄藤铁线莲</div><div>蜜糖绒爪</div><div><img src=../img/f/t23107.webp loading=lazy alt="">赤焰火焰兰</div><div><img src=../img/f/t23104.webp loading=lazy alt="">轻紫大花葱</div><div>金桂衔灯</div><div><img src=../img/f/t23023.webp loading=lazy alt="">金盏菊</div><div><img src=../img/f/t23362.webp loading=lazy alt="">霞粉铁线莲</div><div><img src=../img/f/t23025.webp loading=lazy alt="">非洲菊</div><div>鹅黄兜兰</div><div><img src=../img/f/t23315.webp loading=lazy alt="">鹤寄星河</div><div><img src=../img/f/t23150.webp loading=lazy alt="">黛紫虞美人</div></div></div></details></div><div class=foot2>In-N-Out 公会 · 更新于 12月04日 18:24</div></body></html>
