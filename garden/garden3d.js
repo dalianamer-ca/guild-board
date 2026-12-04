@@ -368,10 +368,10 @@ function flowerGeo(spec) {
   const main = sorted[0], light = sorted[1].clone().lerp(new THREE.Color(1, 1, 1), .2), deep = main.clone().multiplyScalar(.62);
   const leafC = C(spec.leaf || '#4f8a3c'); { const hsl = {}; leafC.getHSL(hsl); if (hsl.s < .25 || hsl.l > .7) leafC.setHSL(.29, .45, .36); }
   const parts = [], kind = spec.kind || 'daisy';
-  const H0 = { spike: 1.05, lily: .95, bell: .85, cup: .75, rose: .8, ball: .8, daisy: .7, star: .55 }[kind] * (spec.ratio > 1.4 ? 1.15 : spec.ratio < .8 ? .85 : 1);
+  const H0 = .58 * { spike: 1.05, lily: .95, bell: .85, cup: .75, rose: .8, ball: .8, daisy: .7, star: .55 }[kind] * (spec.ratio > 1.4 ? 1.15 : spec.ratio < .8 ? .85 : 1);   // 茎短花大: 成丛高度到膝~腰
   const stem = new THREE.CylinderGeometry(.018, .028, H0, 5); stem.deleteAttribute('uv'); stem.translate(0, H0 / 2, 0);
   parts.push(colorize(stem, leafC.clone().multiplyScalar(.7), leafC, leafC));
-  for (let i = 0; i < 3; i++) parts.push(colorize(place(petalGeo(.34, .12, .08, .12), { y: .06 + i * .12, rx: 1.0, ry: i * 2.2 + .4 }), leafC.clone().multiplyScalar(.6), leafC, leafC.clone().lerp(new THREE.Color(1, 1, .8), .15)));
+  for (let i = 0; i < 3; i++) parts.push(colorize(place(petalGeo(.3, .11, .08, .12), { y: .03 + i * .07, rx: 1.05, ry: i * 2.2 + .4 }), leafC.clone().multiplyScalar(.6), leafC, leafC.clone().lerp(new THREE.Color(1, 1, .8), .15)));
   const top = H0, P = (g, o) => parts.push(colorize(place(g, o), deep, main, light));
   if (kind === 'daisy' || kind === 'star') {
     const heads = kind === 'star' ? 4 : (spec.ratio < .9 ? 3 : 2);
@@ -479,7 +479,7 @@ hua.forEach((f, i) => { const a = i / hua.length * Math.PI * 2 + .05, r = i % 2 
     for (let k = 0; k < per * 3 && pts.length < per; k++) { const a = R(a0, a1), t = tall ? Math.sqrt(R(.35, 1)) : Math.pow(R(0, 1), 1.4);
       const r = RING.zhen0 + t * (RING.zhen1 - RING.zhen0); const x = Math.cos(a) * r, z = Math.sin(a) * r; if (!onPath(x, z)) pts.push([x, z, R(.85, 1.15)]); }
     plantBed(f, pts, 1.75);
-    featured(f, pts.filter((_, j) => j % Math.max(1, Math.floor(pts.length / 4)) === 0).slice(0, 4).map(([x, z]) => [x, z, R(.9, 1.15)]), tall ? 1.7 : 1.3); });
+    featured(f, pts.filter((_, j) => j % Math.max(1, Math.floor(pts.length / 4)) === 0).slice(0, 4).map(([x, z]) => [x, z, R(.9, 1.15)]), tall ? 1.15 : .9); });
   // 华品间隙也种一圈低矮珍品花做花境
   const border = list.filter(f => !['spike', 'lily'].includes(f.kind));
   border.forEach((f, i) => { const pts = []; const a0 = i / border.length * Math.PI * 2, a1 = (i + 1) / border.length * Math.PI * 2;
@@ -493,7 +493,7 @@ hua.forEach((f, i) => { const a = i / hua.length * Math.PI * 2 + .05, r = i % 2 
     if (onPath(x, z)) continue; const jx = x + (fbm(x * .07, z * .07) - .5) * 14, jz = z + (fbm(z * .07 + 9, x * .07) - .5) * 14;
     let best = null, bd = 1e9; for (const d of drifts) { const dd = (d.x - jx) ** 2 + (d.z - jz) ** 2; if (dd < bd) { bd = dd; best = d; } }
     if (rnd() < .85) best.pts.push([x, z, R(.75, 1.05)]); }
-  drifts.forEach(d => { plantBed(d.f, d.pts, 1.5); featured(d.f, d.pts.slice(0, 2).map(([x, z]) => [x, z, R(.9, 1.1)]), 1.2); }); }
+  drifts.forEach(d => { plantBed(d.f, d.pts, 1.5); featured(d.f, d.pts.slice(0, 2).map(([x, z]) => [x, z, R(.9, 1.1)]), .85); }); }
 buildBushes();
 
 // ───────── 蝴蝶 ─────────
@@ -612,6 +612,32 @@ function pick(e) { if (ST.mode !== 'free') return; ray.setFromCamera(new THREE.V
   const h = ray.intersectObjects(pickables, false)[0]; if (!h) return; let o = h.object, nm = o.userData.name; while (!nm && o.parent) { o = o.parent; nm = o.userData.name; }
   if (!nm) return; ui.name.textContent = nm; ui.name.style.left = (e.clientX + 10) + 'px'; ui.name.style.top = (e.clientY - 26) + 'px'; ui.name.style.opacity = 1; nameT = performance.now(); }
 
+// ───────── 小地图(魔兽式, 右上) ─────────
+const mini = (() => { const S2 = MOBILE ? 96 : 140, c = document.createElement('canvas'); c.width = c.height = S2 * 2;
+  c.style.cssText = `position:fixed;right:12px;top:50px;width:${S2}px;height:${S2}px;border-radius:50%;z-index:5;border:3px solid #c4a15a;` +
+    'box-shadow:0 0 0 2px #3b3230,0 4px 12px #0006;opacity:0;transition:opacity 1s;background:#7fae5a'; document.body.appendChild(c);
+  const bg = document.createElement('canvas'); bg.width = bg.height = 512; const g = bg.getContext('2d'), sc = 512 / (RING.fence * 2 + 10), cx = 256;
+  g.fillStyle = '#7fae5a'; g.fillRect(0, 0, 512, 512);
+  const ring = (r0, r1, col) => { g.beginPath(); g.arc(cx, cx, r1 * sc, 0, 7); g.arc(cx, cx, r0 * sc, 0, 7, true); g.fillStyle = col; g.fill(); };
+  ring(RING.mead0, RING.mead1, '#a7c86a'); ring(RING.zhen0, RING.zhen1, '#d99ab8'); ring(RING.hua0, RING.hua1, '#c7a0e0');
+  ring(RING.road0, RING.road1, '#e8dcc0'); ring(RING.path0, RING.path1, '#e8dcc0');
+  g.strokeStyle = '#e8dcc0'; g.lineWidth = 2.6 * sc; for (const a of PATH_ANG) { g.beginPath(); g.moveTo(cx + Math.cos(a) * 11 * sc, cx + Math.sin(a) * 11 * sc); g.lineTo(cx + Math.cos(a) * RING.fence * sc, cx + Math.sin(a) * RING.fence * sc); g.stroke(); }
+  g.beginPath(); g.arc(cx, cx, POND_R * sc, 0, 7); g.fillStyle = '#4fa3c7'; g.fill();
+  g.strokeStyle = '#8a6440'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cx, RING.fence * sc, 0, 7); g.stroke();
+  const ctx = c.getContext('2d');
+  return { c, draw() { const R2 = S2 * 2, z = R2 / (60 * 2);                 // 以人物为中心, 显示半径 60 米
+      ctx.save(); ctx.clearRect(0, 0, R2, R2); ctx.beginPath(); ctx.arc(R2 / 2, R2 / 2, R2 / 2, 0, 7); ctx.clip();
+      ctx.fillStyle = '#5f8f45'; ctx.fillRect(0, 0, R2, R2);
+      ctx.translate(R2 / 2, R2 / 2); ctx.rotate(ST.yaw); const k = z / sc; ctx.scale(k, k); ctx.translate(-cx - ST.pos.x * sc, -cx - ST.pos.z * sc);
+      ctx.drawImage(bg, 0, 0);
+      ctx.fillStyle = '#ffd35a'; for (const e of exhibits) { ctx.beginPath(); ctx.arc(cx + e.position.x * sc, cx + e.position.z * sc, (e.userData.tier === '仙' ? 1.4 : 1) * sc, 0, 7); ctx.fill(); }
+      ctx.restore();
+      ctx.save(); ctx.translate(R2 / 2, R2 / 2); ctx.rotate(ST.yaw - ST.face + Math.PI); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#3b3230'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(11, 12); ctx.lineTo(0, 6); ctx.lineTo(-11, 12); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = '#fff'; ctx.font = `bold ${R2 * .09}px serif`; ctx.textAlign = 'center';
+      const nx = Math.sin(ST.yaw) * R2 * .41, ny = -Math.cos(ST.yaw) * R2 * .41; ctx.fillText('北', R2 / 2 - nx, R2 / 2 + ny + R2 * .03); } };
+})();
+
 // ───────── 主循环 ─────────
 const DIVE = 7.2, SETTLE = .8, TURN = 2.6;
 const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2.6) / 2;
@@ -623,8 +649,15 @@ function restart() { ST.mode = 'intro'; ST.t0 = performance.now() / 1000; ST.fly
   requestAnimationFrame(() => { f.style.transition = 'opacity 1.8s ease'; f.style.opacity = 0; }); }
 document.getElementById('again').onclick = restart;
 restart();
+const perf = { n: 0, t0: 0, done: false };                 // 自适应画质: 漫游开始后测 4 秒帧率, 太低就降分辨率/关阴影
+function adapt(now) { if (perf.done || ST.mode !== 'free') return; if (!perf.t0) { perf.t0 = now; return; } perf.n++;
+  if (now - perf.t0 > 4) { const fps = perf.n / (now - perf.t0); perf.done = true;
+    if (fps < 28) { renderer.setPixelRatio(1); renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); if (composer) composer.setSize(innerWidth, innerHeight); }
+    console.log('garden fps', fps.toFixed(1)); } }
 function frame() {
   const now = performance.now() / 1000, dt = Math.min(clock.getDelta(), .05), t = now - ST.t0;
+  adapt(now);
+  if (ST.mode === 'free') { mini.c.style.opacity = 1; mini.draw(); } else mini.c.style.opacity = 0;
   WIND.time.value = now; waterMat.uniforms.uCam.value.copy(camera.position);
   let lookAt = tmp;
   if (ST.mode === 'intro') {
