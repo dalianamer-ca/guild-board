@@ -1,1 +1,1 @@
-{"name": "coco", "hero_img": "../img/m/3915/outfit.png", "hero_model": null, "hero_model_rot": 0, "flowers": [], "back": "3915-5dfcfd.html"}
+{"name": "coco", "hero_img": "../img/m/3915/outfit.png", "hero_model": "../garden/models/hero_3915.glb", "hero_model_rot": 0, "flowers": [], "back": "3915-5dfcfd.html"}
