@@ -1,0 +1,254 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>奇诺神登 的花圃</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#cfe3f2;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{display:block}
+#fade{position:fixed;inset:0;background:#fff;pointer-events:none;transition:opacity 1.6s ease}
+.ui{position:fixed;font-family:"Songti SC","STSong","Noto Serif SC",serif;color:#3b3230;z-index:5}
+#top{left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;pointer-events:none}
+#top a,#top button{pointer-events:auto;font:13px -apple-system,"PingFang SC",sans-serif;color:#fff;background:#0005;border:0;
+  padding:6px 12px;border-radius:14px;text-decoration:none;backdrop-filter:blur(4px);cursor:pointer}
+#ttl{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#fffdf7e6;border:1px solid #c4a15a;padding:6px 16px;
+  border-radius:4px;letter-spacing:4px;font-size:15px;opacity:0;transition:opacity 1.2s}
+#hint{left:50%;bottom:22px;transform:translateX(-50%);background:#fffdf7e6;border:1px solid #c4a15a;border-radius:18px;
+  padding:7px 14px;font:12px -apple-system,"PingFang SC",sans-serif;opacity:0;transition:opacity 1s;width:max-content;max-width:calc(100vw - 40px);text-align:center;line-height:1.5}
+#pad{right:18px;bottom:84px;display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);gap:4px;opacity:0;transition:opacity 1s}
+#pad button{border:1px solid #c4a15a;background:#fffdf7d9;color:#7a5a2a;border-radius:12px;font:700 18px -apple-system,sans-serif;touch-action:none}
+#pad button:active,#pad button.on{background:#f3d9dc}
+#ud{left:18px;bottom:84px;display:flex;flex-direction:column;gap:6px;opacity:0;transition:opacity 1s}
+#ud button{width:52px;height:44px;border:1px solid #c4a15a;background:#fffdf7d9;color:#7a5a2a;border-radius:12px;font:13px -apple-system,sans-serif;touch-action:none}
+#name{position:fixed;font:600 13px "Songti SC",serif;color:#fff;text-shadow:0 1px 3px #000a;pointer-events:none;opacity:0;transition:opacity .3s;z-index:4}
+</style>
+<body>
+<div id=top class=ui><a id=back href="#">‹ 名帖</a><button id=again>重新入场</button></div>
+<div id=ttl class=ui>奇诺神登 的花圃</div>
+<div id=hint class=ui></div>
+<div id=ud class=ui><button data-k=up>升</button><button data-k=down>降</button></div>
+<div id=pad class=ui><span></span><button data-k=w>▲</button><span></span><button data-k=a>◀</button><span></span><button data-k=d>▶</button><span></span><button data-k=s>▼</button><span></span></div>
+<div id=name></div>
+<div id=fade></div>
+<script type=module>
+import * as THREE from '../lib/three.module.min.js';
+const CFG = {"name": "奇诺神登", "hero": "../img/m/2627/outfit.png", "pond": "../img/m/2627/pond_top.png", "clusters": [{"name": "榴月·绛花照影", "img": "../img/f/b23566.webp"}, {"name": "金鳞飞渡", "img": "../img/f/b23093.webp"}, {"name": "星槎仙舟", "img": "../img/f/b23094.webp"}, {"name": "曜绯帝王花", "img": "../img/f/b23402.webp"}, {"name": "鸢花芳集", "img": "../img/f/b23393.webp"}, {"name": "月影摇光", "img": "../img/f/b23095.webp"}, {"name": "琉蓝帝王花", "img": "../img/f/b23403.webp"}, {"name": "落霞橙牡丹菊", "img": "../img/f/b23463.webp"}, {"name": "霞晖帝王花", "img": "../img/f/b23404.webp"}], "scatter": [{"name": "青花瓷牡丹菊", "img": "../img/f/b23462.webp"}, {"name": "绀紫肖鸢尾", "img": "../img/f/b23551.webp"}, {"name": "槐月·蝶梦轻语", "img": "../img/f/b23517.webp"}, {"name": "紫霄云庭", "img": "../img/f/b23411.webp"}, {"name": "梦蝶花章", "img": "../img/f/b23391.webp"}, {"name": "花笼琼光", "img": "../img/f/b23332.webp"}, {"name": "花约归时", "img": "../img/f/b23477.webp"}, {"name": "柔白茨菇", "img": "../img/f/b23505.webp"}, {"name": "橙星花福禄考", "img": "../img/f/b23554.webp"}, {"name": "橙霞洋金凤", "img": "../img/f/b23519.webp"}, {"name": "皓白肖鸢尾", "img": "../img/f/b23552.webp"}, {"name": "粉星花福禄考", "img": "../img/f/b23555.webp"}, {"name": "紫星花福禄考", "img": "../img/f/b23556.webp"}, {"name": "紫晕石竹花", "img": "../img/f/b23335.webp"}, {"name": "蜜粉白玉草", "img": "../img/f/b23518.webp"}, {"name": "天下一墨", "img": "../img/f/b23569.webp"}, {"name": "花屿闲趣", "img": "../img/f/b23547.webp"}, {"name": "云松墨笺", "img": "../img/f/b23570.webp"}, {"name": "悠游云间", "img": "../img/f/b23549.webp"}, {"name": "花信未迟", "img": "../img/f/b23476.webp"}, {"name": "花引赠春", "img": "../img/f/b23478.webp"}, {"name": "花椅轻摇", "img": "../img/f/b23548.webp"}, {"name": "花溪泊梦", "img": "../img/f/b23531.webp"}, {"name": "花笼星语", "img": "../img/f/b23330.webp"}, {"name": "花笼流芳", "img": "../img/f/b23331.webp"}, {"name": "鹊影芳扇", "img": "../img/f/b23312.webp"}, {"name": "龙舟竞渡", "img": "../img/f/b23564.webp"}, {"name": "云白垂丝茉莉", "img": "../img/f/b23502.webp"}, {"name": "伯利恒之星", "img": "../img/f/b23092.webp"}, {"name": "夕照肖鸢尾", "img": "../img/f/b23553.webp"}, {"name": "嫣紫金鱼草", "img": "../img/f/b23539.webp"}, {"name": "星郎垂丝茉莉", "img": "../img/f/b23504.webp"}, {"name": "柔绯金鱼草", "img": "../img/f/b23538.webp"}, {"name": "橙黄虞美人", "img": "../img/f/b23152.webp"}, {"name": "浅韵美女樱", "img": "../img/f/b23155.webp"}, {"name": "甜橙美女樱", "img": "../img/f/b23154.webp"}, {"name": "盈粉大花萱草", "img": "../img/f/b23479.webp"}, {"name": "蓝叶苏铁", "img": "../img/f/b23105.webp"}, {"name": "薄红虞美人", "img": "../img/f/b23151.webp"}, {"name": "轮生冬青", "img": "../img/f/b23281.webp"}, {"name": "雾紫堇兰", "img": "../img/f/b23523.webp"}, {"name": "黛紫虞美人", "img": "../img/f/b23150.webp"}, {"name": "碧落杰奎琳", "img": "../img/f/b23149.webp"}, {"name": "粉白酢浆草", "img": "../img/f/b23336.webp"}, {"name": "粉石菖蒲", "img": "../img/f/b23565.webp"}, {"name": "迎春花", "img": "../img/f/b23077.webp"}, {"name": "小苍兰", "img": "../img/f/b23019.webp"}, {"name": "康乃馨", "img": "../img/f/b23002.webp"}, {"name": "水仙花", "img": "../img/f/b23024.webp"}, {"name": "粉桃花", "img": "../img/f/b23039.webp"}, {"name": "紫桔梗", "img": "../img/f/b23005.webp"}], "back": "2627-13bc26.html"};
+document.getElementById('back').href = CFG.back;
+const touch = matchMedia('(pointer:coarse)').matches;
+document.getElementById('hint').textContent = touch ? '方向键漂浮移动 · 单指拖动转视角 · 双指缩放 · 点花看名字'
+                                                    : 'WASD 漂浮移动 · 拖动鼠标转视角 · 滚轮缩放 · R/F 升降 · 点花看名字';
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, 0.1, 2000);
+scene.fog = new THREE.Fog(0xd6e9f5, 70, 320);
+
+// ── 天空 ──
+{
+  const g = new THREE.SphereGeometry(900, 32, 16);
+  const m = new THREE.ShaderMaterial({side:THREE.BackSide, depthWrite:false, fog:false, uniforms:{},
+    vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'varying vec3 p;void main(){float h=p.y;vec3 top=vec3(.42,.66,.93),mid=vec3(.80,.90,.98),low=vec3(.95,.93,.88);'+
+      'vec3 c=h>0.?mix(mid,top,smoothstep(0.,.6,h)):mix(mid,low,smoothstep(0.,-.3,h));gl_FragColor=vec4(c,1.);}'});
+  scene.add(new THREE.Mesh(g, m));
+}
+scene.add(new THREE.HemisphereLight(0xffffff, 0x7fa860, 1.1));
+const sun = new THREE.DirectionalLight(0xfff1d6, 1.3); sun.position.set(40, 80, 30); scene.add(sun);
+
+// ── 程序贴图 ──
+function canvasTex(w, h, draw){ const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'), w, h);
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t; }
+const grassTex = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#8cc25a'; g.fillRect(0,0,w,h);
+  for (let i=0;i<2600;i++){ const x=Math.random()*w, y=Math.random()*h, l=60+Math.random()*25, s=40+Math.random()*25;
+    g.fillStyle=`hsl(${85+Math.random()*25},${s}%,${l-20}%)`; g.fillRect(x,y,1.5,3+Math.random()*4); }
+});
+grassTex.wrapS = grassTex.wrapT = THREE.RepeatWrapping; grassTex.repeat.set(60, 60);
+const puff = canvasTex(128, 128, (g, w, h) => { const r=g.createRadialGradient(64,64,4,64,64,62);
+  r.addColorStop(0,'rgba(255,255,255,1)'); r.addColorStop(.5,'rgba(255,255,255,.7)'); r.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle=r; g.fillRect(0,0,w,h); });
+const shadowTex = canvasTex(128, 128, (g) => { const r=g.createRadialGradient(64,64,2,64,64,62);
+  r.addColorStop(0,'rgba(30,40,20,.55)'); r.addColorStop(1,'rgba(30,40,20,0)'); g.fillStyle=r; g.fillRect(0,0,128,128); });
+
+// ── 地面 / 池塘 ──
+const ground = new THREE.Mesh(new THREE.CircleGeometry(400, 64), new THREE.MeshLambertMaterial({map:grassTex}));
+ground.rotation.x = -Math.PI/2; scene.add(ground);
+const loader = new THREE.TextureLoader();
+const POND_R = 9;
+const pondTex = loader.load(CFG.pond, t => { t.colorSpace = THREE.SRGBColorSpace; });
+const pond = new THREE.Mesh(new THREE.CircleGeometry(POND_R, 64), new THREE.MeshBasicMaterial({map:pondTex, transparent:true}));
+pond.rotation.x = -Math.PI/2; pond.position.y = 0.03; scene.add(pond);
+const ripple = new THREE.Mesh(new THREE.CircleGeometry(POND_R*0.86, 64), new THREE.ShaderMaterial({transparent:true, depthWrite:false,
+  uniforms:{t:{value:0}},
+  vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform float t;varying vec2 u;void main(){vec2 p=u-.5;float d=length(p);'+
+    'float w=sin(d*60.-t*2.2)*.5+.5;float a=pow(w,8.)*.22*smoothstep(.5,.2,d);'+
+    'a+=pow(sin((p.x+p.y)*40.+t*1.3)*.5+.5,12.)*.08*smoothstep(.5,.3,d);gl_FragColor=vec4(1.,1.,1.,a);}'}));
+ripple.rotation.x = -Math.PI/2; ripple.position.y = 0.05; scene.add(ripple);
+// 池边石头
+for (let i=0;i<22;i++){ const a=i/22*Math.PI*2+Math.random()*.2, r=POND_R+0.2+Math.random()*.6;
+  const s=new THREE.Mesh(new THREE.DodecahedronGeometry(.5+Math.random()*.5,0), new THREE.MeshLambertMaterial({color:new THREE.Color().setHSL(.1,.08,.55+Math.random()*.15)}));
+  s.position.set(Math.cos(a)*r, .15, Math.sin(a)*r); s.scale.y=.55; s.rotation.set(Math.random(),Math.random(),Math.random()); scene.add(s); }
+
+// ── 花(立牌, 底边贴地, 始终面向镜头) ──
+const pickables = [];
+function flowerSprite(f, h, x, z){
+  const mat = new THREE.SpriteMaterial({transparent:true, alphaTest:0.08, depthWrite:true});
+  const sp = new THREE.Sprite(mat); sp.center.set(.5, .02); sp.position.set(x, 0, z); sp.scale.set(h, h, 1);
+  loader.load(f.img, t => { t.colorSpace = THREE.SRGBColorSpace; mat.map = t; mat.needsUpdate = true;
+    const k = t.image.width / t.image.height; sp.scale.set(h*k, h, 1); });
+  sp.userData.name = f.name; scene.add(sp); pickables.push(sp); return sp;
+}
+const RING_R = 15;
+CFG.clusters.forEach((f, i) => {                       // 9 组 3×3, 围池塘一圈(同花展布局)
+  const a = i / CFG.clusters.length * Math.PI * 2;
+  const cx = Math.cos(a) * RING_R, cz = Math.sin(a) * RING_R;
+  const tx = -Math.sin(a), tz = Math.cos(a);           // 切向
+  for (let u=-1; u<=1; u++) for (let v=-1; v<=1; v++){
+    const x = cx + tx*u*2.1 + Math.cos(a)*v*2.1, z = cz + tz*u*2.1 + Math.sin(a)*v*2.1;
+    flowerSprite(f, 2.4 + Math.random()*.3, x + (Math.random()-.5)*.3, z + (Math.random()-.5)*.3);
+  }
+});
+for (let i=0; i<CFG.scatter.length*4; i++){             // 外圈零星花
+  const f = CFG.scatter[i % CFG.scatter.length]; if (!f) break;
+  const a = Math.random()*Math.PI*2, r = 22 + Math.random()*38;
+  flowerSprite(f, 1.0 + Math.random()*.6, Math.cos(a)*r, Math.sin(a)*r);
+}
+
+// ── 云层(高空 60~170 米) ──
+const clouds = [];
+for (let i=0;i<110;i++){
+  const m = new THREE.SpriteMaterial({map:puff, transparent:true, depthWrite:false, opacity:.55+Math.random()*.25, fog:false});
+  const c = new THREE.Sprite(m); const s = 20 + Math.random()*40; c.scale.set(s, s*.6, 1);
+  const a = Math.random()*Math.PI*2, r = 16 + Math.random()*95;      // 正中留云洞: 开场就能透过云层看见远处的池塘
+  c.position.set(Math.cos(a)*r, 60 + Math.random()*110, Math.sin(a)*r); scene.add(c); clouds.push(c);
+}
+
+// ── 人物: 正面立绘 + 背光剪影(当背影) ──
+const HERO_H = 2.3;
+const hero = new THREE.Group(); scene.add(hero);
+const heroMat = new THREE.MeshBasicMaterial({transparent:true, alphaTest:0.05, side:THREE.DoubleSide, fog:false});
+const heroMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), heroMat); hero.add(heroMesh);
+let frontTex = null, backTex = null, heroAspect = .6;
+const img = new Image(); img.src = CFG.hero;
+img.onload = () => {
+  heroAspect = img.width / img.height;
+  frontTex = new THREE.Texture(img); frontTex.colorSpace = THREE.SRGBColorSpace; frontTex.needsUpdate = true;
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d');
+  g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(img, 0, 0); g.setTransform(1,0,0,1,0,0);
+  g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(38,52,92,.78)'; g.fillRect(0,0,c.width,c.height);
+  const rim = g.createLinearGradient(0,0,c.width,0); rim.addColorStop(0,'rgba(255,236,200,.35)'); rim.addColorStop(.25,'rgba(255,236,200,0)');
+  rim.addColorStop(.75,'rgba(255,236,200,0)'); rim.addColorStop(1,'rgba(255,236,200,.35)'); g.fillStyle = rim; g.fillRect(0,0,c.width,c.height);
+  backTex = new THREE.CanvasTexture(c); backTex.colorSpace = THREE.SRGBColorSpace;
+  heroMat.map = backTex; heroMat.needsUpdate = true;
+};
+const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshBasicMaterial({map:shadowTex, transparent:true, depthWrite:false}));
+shadow.rotation.x = -Math.PI/2; shadow.position.y = .06; scene.add(shadow);
+// 衣袂飘动: 顶点着色器里让下半身左右轻摆
+heroMat.onBeforeCompile = sh => { sh.uniforms.tm = {value:0}; heroMat.userData.sh = sh;
+  sh.vertexShader = 'uniform float tm;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\nfloat k=clamp(.5-position.y,0.,1.);transformed.x+=sin(tm*1.6+position.y*3.)*.035*k;'); };
+heroMesh.geometry = new THREE.PlaneGeometry(1, 1, 1, 12);
+
+// ── 状态 ──
+const S = {mode:'intro', t0:performance.now()/1000, pos:new THREE.Vector3(0,220,0), yaw:0, pitch:0.78, dist:9, turn:0};
+const keys = {};
+addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+document.querySelectorAll('#pad button,#ud button').forEach(b => {
+  const k = b.dataset.k, on = e => { e.preventDefault(); keys['pad_'+k] = true; b.classList.add('on'); },
+        off = e => { keys['pad_'+k] = false; b.classList.remove('on'); };
+  b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off);
+});
+// 拖动转视角 / 双指缩放 / 滚轮缩放
+const ptrs = new Map(); let pinch0 = 0, dist0 = 9, moved = 0;
+renderer.domElement.addEventListener('pointerdown', e => { ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY}); moved = 0;
+  if (ptrs.size === 2){ const [a,b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x-b.x, a.y-b.y); dist0 = S.dist; } });
+renderer.domElement.addEventListener('pointermove', e => { const p = ptrs.get(e.pointerId); if (!p || S.mode !== 'free') return;
+  if (ptrs.size === 1){ const dx = e.clientX-p.x, dy = e.clientY-p.y; moved += Math.abs(dx)+Math.abs(dy);
+    S.yaw -= dx * .006; S.pitch = Math.min(1.35, Math.max(.18, S.pitch + dy * .004)); }
+  p.x = e.clientX; p.y = e.clientY;
+  if (ptrs.size === 2){ const [a,b] = [...ptrs.values()]; const d = Math.hypot(a.x-b.x, a.y-b.y);
+    if (pinch0) S.dist = Math.min(40, Math.max(4, dist0 * pinch0 / d)); } });
+const up = e => { const wasTap = ptrs.size === 1 && moved < 6; ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = 0; if (wasTap) pick(e); };
+renderer.domElement.addEventListener('pointerup', up); renderer.domElement.addEventListener('pointercancel', e => ptrs.delete(e.pointerId));
+addEventListener('wheel', e => { if (S.mode === 'free') S.dist = Math.min(40, Math.max(4, S.dist * (1 + e.deltaY * .001))); }, {passive:true});
+// 点花看名字
+const ray = new THREE.Raycaster(), nameEl = document.getElementById('name'); let nameT = 0;
+function pick(e){ if (S.mode !== 'free') return;
+  ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1, -e.clientY/innerHeight*2+1), camera);
+  const h = ray.intersectObjects(pickables)[0]; if (!h) return;
+  nameEl.textContent = h.object.userData.name; nameEl.style.left = (e.clientX+10)+'px'; nameEl.style.top = (e.clientY-24)+'px';
+  nameEl.style.opacity = 1; nameT = performance.now()/1000; }
+
+function ease(x){ return x<.5 ? 4*x*x*x : 1-Math.pow(-2*x+2,3)/2; }
+function setHeroFace(front, sx){ if (!frontTex || !backTex) return;
+  const tex = front ? frontTex : backTex; if (heroMat.map !== tex){ heroMat.map = tex; heroMat.needsUpdate = true; }
+  heroMesh.scale.set(HERO_H*heroAspect*Math.max(.02, sx), HERO_H, 1); }
+function showUI(on){ for (const id of ['hint','pad','ud','ttl']) document.getElementById(id).style.opacity = on ? (id==='pad'||id==='ud' ? (touch?1:.85) : 1) : 0; }
+function restart(){ S.mode='intro'; S.t0=performance.now()/1000; S.pos.set(0,220,0); S.yaw=0; S.pitch=.78; S.dist=9; showUI(false);
+  const f=document.getElementById('fade'); f.style.transition='none'; f.style.opacity=1; requestAnimationFrame(()=>{ f.style.transition='opacity 1.6s ease'; f.style.opacity=0; }); }
+document.getElementById('again').onclick = restart;
+restart();
+
+const clock = new THREE.Clock(); const tmp = new THREE.Vector3();
+const DIVE = 7.0, SETTLE = 0.9, TURN = 2.4;
+function frame(){
+  const now = performance.now()/1000, dt = Math.min(clock.getDelta(), .05), t = now - S.t0;
+  if (heroMat.userData.sh) heroMat.userData.sh.uniforms.tm.value = now;
+  ripple.material.uniforms.t.value = now;
+  let camPos = new THREE.Vector3(), look = new THREE.Vector3();
+  if (S.mode === 'intro'){
+    if (t < DIVE){                                        // 俯冲: 220 米 → 5 米, 穿过云层, 镜头在身后上方看向池塘
+      const q = t / DIVE, k = q < .5 ? 2*q*q : 1 - Math.pow(-2*q+2, 2.6)/2;
+      S.pos.set(Math.sin(t*.9)*1.2*(1-k), 220 - 215*k, (1-k)*14);
+      setHeroFace(false, 1);
+      heroMesh.rotation.z = Math.sin(t*2.2)*.06*(1-k);
+      camPos.copy(S.pos).add(tmp.set(0, 3.2 + 4*(1-k), 7.5 + 4*(1-k)));
+      look.set(0, 0, 0).lerp(S.pos, .55 + .4*k);
+    } else if (t < DIVE + SETTLE){                         // 停稳, 轻轻上下
+      S.pos.set(0, 5 + Math.sin((t-DIVE)*2)*.08, 0); setHeroFace(false, 1); heroMesh.rotation.z = 0;
+      camPos.copy(S.pos).add(tmp.set(0, 3.2, 7.5)); look.copy(S.pos);
+    } else if (t < DIVE + SETTLE + TURN){                  // 缓缓转身: 背影 → 侧(收窄) → 正面
+      const k = (t - DIVE - SETTLE) / TURN, ang = ease(k) * Math.PI;
+      S.pos.set(0, 5 + Math.sin(t*1.6)*.08, 0);
+      setHeroFace(ang > Math.PI/2, Math.abs(Math.cos(ang)));
+      const pull = ease(k);
+      camPos.copy(S.pos).add(tmp.set(0, 3.2 - 2.2*pull, 7.5 - 1.5*pull)); look.copy(S.pos).add(tmp.set(0, .3*pull, 0));
+    } else { S.mode = 'free'; S.pitch = .25; S.dist = 6.5; showUI(true); }
+  }
+  if (S.mode === 'free'){
+    const sp = 6 * dt; const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw);
+    let mx = 0, mz = 0, my = 0;
+    if (keys.w || keys.arrowup || keys.pad_w){ mx += fx; mz += fz; }
+    if (keys.s || keys.arrowdown || keys.pad_s){ mx -= fx; mz -= fz; }
+    if (keys.a || keys.arrowleft || keys.pad_a){ mx += fz; mz -= fx; }
+    if (keys.d || keys.arrowright || keys.pad_d){ mx -= fz; mz += fx; }
+    if (keys.r || keys[' '] || keys.pad_up) my += 1; if (keys.f || keys.shift || keys.pad_down) my -= 1;
+    const l = Math.hypot(mx, mz) || 1; S.pos.x += mx/l*sp*(mx||mz?1:0); S.pos.z += mz/l*sp*(mx||mz?1:0);
+    S.pos.y = Math.min(25, Math.max(1.6, S.pos.y + my*sp*.6));
+    const r = Math.hypot(S.pos.x, S.pos.z); if (r > 60){ S.pos.x *= 60/r; S.pos.z *= 60/r; }
+    if (mx || mz || my) S.pitch += (.78 - S.pitch) * Math.min(1, dt*1.5);     // 一移动, 镜头慢慢抬到 45° 俯瞰
+    const bob = Math.sin(now*1.6)*.08;
+    setHeroFace(true, 1); heroMesh.rotation.z = (mx||mz) ? -.08 : 0;
+    const base = tmp.copy(S.pos); base.y += bob;
+    camPos.set(base.x + Math.sin(S.yaw)*Math.cos(S.pitch)*S.dist, base.y + Math.sin(S.pitch)*S.dist + .4, base.z + Math.cos(S.yaw)*Math.cos(S.pitch)*S.dist);
+    look.copy(base).add(new THREE.Vector3(0, .4, 0));
+    hero.position.copy(base);
+  } else hero.position.copy(S.pos);
+  camera.position.lerp(camPos, S.mode === 'intro' ? 1 : Math.min(1, dt*8));
+  camera.lookAt(look);
+  scene.fog.near = 70 + camera.position.y * 1.2; scene.fog.far = 320 + camera.position.y * 2.2;   // 高空不被雾盖住, 才看得到池塘由小变大
+  heroMesh.quaternion.copy(camera.quaternion);              // 人物始终面向镜头(游戏只有正面立绘)
+  shadow.position.set(hero.position.x, .06, hero.position.z);
+  const hs = Math.max(.15, 1 - hero.position.y / 30); shadow.scale.set(hs, hs, 1); shadow.material.opacity = hs;
+  for (const c of clouds) c.material.opacity = camera.position.y > 40 ? .85 : .55;
+  if (nameT && now - nameT > 2.2){ nameEl.style.opacity = 0; nameT = 0; }
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+addEventListener('resize', () => { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+</script></body></html>
