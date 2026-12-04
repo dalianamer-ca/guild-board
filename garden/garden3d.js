@@ -665,6 +665,15 @@ const hero = new THREE.Group(); scene.add(hero);
 const heroBody = new THREE.Group(); hero.add(heroBody);
 const HERO_H = 1.75;
 const HERO_MOVE = { value: 0 };
+const HERO_ANIM = { phase: { value: 0 }, walk: { value: 0 }, fly: { value: 0 } };   // 程序化动作: 步态相位 / 走路幅度 / 飞行姿态
+function heroStats(geo) {                                   // 量身体: 中轴 x/z、肩宽(上胸那一段的横向宽度)
+  const p = geo.attributes.position, bb = geo.boundingBox, L = bb.max.y - bb.min.y, xs = [], zs = [], wide = [];
+  for (let i = 0; i < p.count; i += 3) { const hn = (p.getY(i) - bb.min.y) / L; if (hn > .68 && hn < .9) { xs.push(p.getX(i)); zs.push(p.getZ(i)); } }
+  const med = a => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1] || 0; };
+  const cx = med(xs), cz = med(zs);
+  for (let i = 0; i < p.count; i += 3) { const hn = (p.getY(i) - bb.min.y) / L; if (hn > .66 && hn < .78) wide.push(Math.abs(p.getX(i) - cx)); }
+  wide.sort((x, y) => x - y); const sh = Math.max(L * .07, Math.min(L * .2, wide[Math.floor(wide.length * .85)] || L * .12));
+  return { cx, cz, sh }; }
 let heroLoaded = false;
 function heroSpirit() {                                    // 还没有形象的成员: 发光「花灵」(光球 + 花瓣环绕)
   const core = new THREE.Mesh(new THREE.SphereGeometry(.28, 24, 16), new THREE.MeshBasicMaterial({ color: 0xfff2c4 }));
@@ -681,13 +690,36 @@ if (CFG.hero_model) loader.load(CFG.hero_model, gl => { const m = gl.scene; cons
     m.scale.setScalar(HERO_H / s.y); b.setFromObject(m); m.position.y -= b.min.y; const c = new THREE.Vector3(); b.getCenter(c); m.position.x -= c.x; m.position.z -= c.z;
     m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) { o.material.roughness = .75; o.material.metalness = 0;
       o.material.side = THREE.DoubleSide;
-      o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox;            // 衣袂飘动: 越往下摆幅越大, 走/飞时更大
-      o.material.onBeforeCompile = sh => { sh.uniforms.uTime = WIND.time; sh.uniforms.uMove = HERO_MOVE;
-        sh.uniforms.uY0 = { value: bb.min.y }; sh.uniforms.uY1 = { value: bb.max.y };
-        sh.vertexShader = 'uniform float uTime, uMove, uY0, uY1;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-          float hk = 1. - clamp((position.y - uY0) / (uY1 - uY0), 0., 1.); float amp = (.012 + .05 * uMove) * hk * hk * (uY1 - uY0);
+      o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox, st = heroStats(o.geometry);
+      o.material.customProgramCacheKey = () => 'heroAnim';
+      o.material.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uTime: WIND.time, uMove: HERO_MOVE, uPhase: HERO_ANIM.phase, uWalk: HERO_ANIM.walk, uFly: HERO_ANIM.fly,
+          uY0: { value: bb.min.y }, uY1: { value: bb.max.y }, uCx: { value: st.cx }, uCz: { value: st.cz }, uSh: { value: st.sh } });
+        sh.vertexShader = `uniform float uTime, uMove, uPhase, uWalk, uFly, uY0, uY1, uCx, uCz, uSh;
+` + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+          float L = uY1 - uY0, hn = clamp((position.y - uY0) / L, 0., 1.);
+          float sx = position.x - uCx, side = clamp(sx / (uSh * 1.3), -1., 1.), sp = sin(uPhase), cp = cos(uPhase);
+          // ① 迈步: 裙摆左右交替前后摆(像腿在裙下走), 越靠下摆幅越大; 抬脚那侧略上提
+          float leg = 1. - smoothstep(.04, .52, hn);
+          transformed.z += sp * side * leg * .13 * L * uWalk;
+          transformed.y += max(0., sp * side) * leg * leg * .025 * L * uWalk;
+          // ② 上身反向轻扭(绕身体中轴)
+          float up = smoothstep(.42, .7, hn), tw = -sp * .09 * uWalk * up;
+          vec2 q = vec2(transformed.x - uCx, transformed.z - uCz); q = vec2(q.x * cos(tw) - q.y * sin(tw), q.x * sin(tw) + q.y * cos(tw));
+          transformed.x = q.x + uCx; transformed.z = q.y + uCz;
+          // ③ 手臂/袖子: 与同侧腿反向前后摆, 离肩越远摆得越多
+          float arm = smoothstep(.5 * uSh, 1.05 * uSh, abs(sx)) * smoothstep(.36, .46, hn) * (1. - smoothstep(.74, .82, hn));
+          float drop = clamp((.8 - hn) / .38, 0., 1.);
+          transformed.z -= sp * side * arm * drop * .2 * L * uWalk;
+          // ④ 飞行: 裙摆/袖子向后飘扬, 袖子略上扬, 带波浪
+          float low = 1. - smoothstep(.08, .62, hn), wave = .75 + .25 * sin(uTime * 4. + hn * 9. + sx * 6.);
+          transformed.z -= uFly * (low * low * .13 + arm * drop * .1) * L * wave;
+          transformed.y += uFly * (arm * drop * .05 + low * low * .04) * L;
+          // ⑤ 呼吸 + 衣袂随风(原有)
+          float chest = smoothstep(.6, .7, hn) * (1. - smoothstep(.78, .86, hn));
+          transformed.z += sin(uTime * 1.7) * .005 * L * chest;
+          float hk = 1. - hn, amp = (.01 + .03 * uMove) * hk * hk * L;
           transformed.x += sin(uTime * (2.2 + 3. * uMove) + position.y * 9. + position.z * 4.) * amp;
-          transformed.z -= (.5 + .5 * sin(uTime * 3.1 + position.y * 7.)) * amp * (.4 + 1.6 * uMove);`); }; } } });
+          transformed.z -= (.5 + .5 * sin(uTime * 3.1 + position.y * 7.)) * amp * .6;`); }; } } });
     m.rotation.y = CFG.hero_model_rot || 0; heroBody.add(m); heroLoaded = true; }, undefined, heroBillboard);
 else heroBillboard();
 const plate = document.createElement('div');                // 头顶名牌(魔兽式)
@@ -829,9 +861,16 @@ function frame() {
     HERO_MOVE.value += (Math.min(1, hv / (ST.fly ? 9 : 4)) - HERO_MOVE.value) * Math.min(1, dt * 3);
     if (hv > .3) { const want = Math.atan2(ST.vel.x, ST.vel.z); let d = want - ST.face; d = Math.atan2(Math.sin(d), Math.cos(d)); ST.face += d * Math.min(1, dt * 8); }
     // 姿态: 走路上下起伏 / 飞行前倾
-    if (ST.fly) { heroBody.rotation.x += ((hv > 1 ? .42 : .06) - heroBody.rotation.x) * Math.min(1, dt * 3); heroBody.position.y = Math.sin(now * 1.8) * .12; }
-    else { heroBody.rotation.x += ((hv > .5 ? .06 : 0) - heroBody.rotation.x) * Math.min(1, dt * 6); heroBody.position.y = hv > .5 ? Math.abs(Math.sin(now * (run ? 11 : 7.5))) * .05 : 0;
-      heroBody.rotation.z = hv > .5 ? Math.sin(now * (run ? 5.5 : 3.75)) * .04 : 0; }
+    const walkW = ST.fly ? 0 : Math.min(1, hv / 3.2) * (run ? 1.25 : 1);
+    HERO_ANIM.walk.value += (walkW - HERO_ANIM.walk.value) * Math.min(1, dt * 6);
+    HERO_ANIM.fly.value += ((ST.fly ? (hv > 1 ? 1 : .35) : 0) - HERO_ANIM.fly.value) * Math.min(1, dt * 2.5);
+    HERO_ANIM.phase.value += dt * (run ? 9.5 : 6.2) * Math.min(1, hv / 2.5 + .05);   // 步频随速度
+    const ph = HERO_ANIM.phase.value, ww = HERO_ANIM.walk.value;
+    if (ST.fly) { heroBody.rotation.x += ((hv > 1 ? .42 : .06) - heroBody.rotation.x) * Math.min(1, dt * 3); heroBody.position.y = Math.sin(now * 1.8) * .12;
+      heroBody.rotation.z += (Math.sin(now * 1.1) * .05 - heroBody.rotation.z) * Math.min(1, dt * 3); }
+    else { heroBody.rotation.x += ((hv > .5 ? (run ? .1 : .05) : 0) - heroBody.rotation.x) * Math.min(1, dt * 6);
+      heroBody.position.y = Math.abs(Math.cos(ph)) * .045 * ww - .02 * ww;                  // 每迈一步起伏一次
+      heroBody.rotation.z = Math.sin(ph) * .035 * ww; }
     const ch = ST.fly ? .9 : 1.3; camTarget.copy(ST.pos).add(new THREE.Vector3(0, ch, 0));
     camWant.set(camTarget.x + Math.sin(ST.yaw) * Math.cos(ST.pitch) * ST.dist, camTarget.y + Math.sin(ST.pitch) * ST.dist, camTarget.z + Math.cos(ST.yaw) * Math.cos(ST.pitch) * ST.dist);
     const gy = H(camWant.x, camWant.z) + .6; if (camWant.y < gy) camWant.y = gy;
