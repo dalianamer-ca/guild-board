@@ -413,8 +413,14 @@ function featured(spec, pts, height) {
     const im = new THREE.InstancedMesh(g, m, pts.length), o = new THREE.Object3D();
     pts.forEach(([x, z, s], i) => { o.position.set(x, H(x, z), z); o.rotation.set(0, R(0, 6.28), 0); o.scale.setScalar(s); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
     im.castShadow = true; im.receiveShadow = true; im.userData.name = spec.name; scene.add(im); pickables.push(im); };
-  (lodCache[spec.lod] ||= new Promise(r => loader.load(spec.lod, r, undefined, () => r(null)))).then(gl => gl && go(gl));
-}                                        // 花丛底下的叶团(最后统一建一个实例网格)
+  const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cz = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+  lodPending.push({ cx, cz, load: () => (lodCache[spec.lod] ||= new Promise(r => loader.load(spec.lod, r, undefined, () => r(null)))).then(gl => gl && go(gl)) });
+}
+const lodPending = [];                                      // 按距离加载: 走到 45 米内才下载该花坛的 3D 主景株
+let lodBusy = 0;
+function lodTick() { if (lodBusy >= (MOBILE ? 2 : 5)) return;
+  for (let i = lodPending.length - 1; i >= 0; i--) { const e = lodPending[i];
+    if (Math.hypot(e.cx - ST.pos.x, e.cz - ST.pos.z) < 45 || (ST.pos.y > 30 && !MOBILE)) { lodPending.splice(i, 1); lodBusy++; e.load().finally(() => lodBusy--); if (lodBusy >= (MOBILE ? 2 : 5)) return; } } }                                        // 花丛底下的叶团(最后统一建一个实例网格)
 function plantBed(spec, pts, scale = 1) {
   if (!pts.length) return;
   const im = new THREE.InstancedMesh(flowerGeo(spec), flowerMat, pts.length), o = new THREE.Object3D(), cc = new THREE.Color();
@@ -675,6 +681,7 @@ function adapt(now) { if (perf.done || ST.mode !== 'free') return; if (!perf.t0)
 function frame() {
   const now = performance.now() / 1000, dt = Math.min(clock.getDelta(), .05), t = now - ST.t0;
   adapt(now);
+  if (ST.mode === 'free' && ((now * 2) | 0) !== frame.lt) { frame.lt = (now * 2) | 0; lodTick(); }
   if (ST.mode === 'free') { mini.c.style.opacity = 1; mini.draw(); } else mini.c.style.opacity = 0;
   WIND.time.value = now; waterMat.uniforms.uCam.value.copy(camera.position);
   let lookAt = tmp;
