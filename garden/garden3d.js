@@ -460,7 +460,25 @@ function exhibit(f, x, z, size, ped) {
   const billboard = () => texLoader.load(f.img, t => { t.colorSpace = THREE.SRGBColorSpace;
     const k = t.image.width / t.image.height, sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, alphaTest: .1 }));
     sp.center.set(.5, .03); sp.scale.set(size * k, size, 1); holder.add(sp); pickables.push(sp); sp.userData.name = f.name; });
-  if (f.model) loader.load(f.model, gl => { const m = gl.scene; const b = new THREE.Box3().setFromObject(m), s = new THREE.Vector3(); b.getSize(s);
+  if (f.card) {                                              // 仙品画屏: 红木框 + 屏檐 + 原画屏心(微微自发光)
+    const W = size * 1.1, Hh = W * 307 / 560, y0 = .45;
+    const wood = new THREE.MeshStandardMaterial({ color: 0x7a2a20, roughness: .5 }), gold = new THREE.MeshStandardMaterial({ color: 0xd8b45a, metalness: .6, roughness: .35 });
+    const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; holder.add(m); return m; };
+    add(new THREE.BoxGeometry(W + .3, .12, .16), wood, 0, y0 - .06, 0); add(new THREE.BoxGeometry(W + .3, .12, .16), wood, 0, y0 + Hh + .06, 0);
+    add(new THREE.BoxGeometry(.14, Hh + .3, .16), wood, -W / 2 - .08, y0 + Hh / 2, 0); add(new THREE.BoxGeometry(.14, Hh + .3, .16), wood, W / 2 + .08, y0 + Hh / 2, 0);
+    add(new THREE.BoxGeometry(W + .06, .03, .17), gold, 0, y0 + .005, 0); add(new THREE.BoxGeometry(W + .06, .03, .17), gold, 0, y0 + Hh - .005, 0);
+    for (const sx of [-1, 1]) { add(new THREE.CylinderGeometry(.06, .07, y0, 8), wood, sx * (W / 2 + .08), y0 / 2, 0);
+      add(new THREE.BoxGeometry(.5, .08, .5), wood, sx * (W / 2 + .08), .04, 0); }
+    const eave = new THREE.CylinderGeometry(.22, .22, W + .7, 16, 1, false, 0, Math.PI); eave.rotateZ(Math.PI / 2);
+    const em = add(eave, new THREE.MeshStandardMaterial({ color: 0x3f8f86, roughness: .5, side: THREE.DoubleSide }), 0, y0 + Hh + .14, 0); em.scale.set(1, .55, 1.4);
+    add(new THREE.SphereGeometry(.09, 12, 8), gold, 0, y0 + Hh + .32, 0);
+    for (const sx of [-1, 1]) { const tip = add(new THREE.ConeGeometry(.06, .3, 6), gold, sx * (W / 2 + .38), y0 + Hh + .2, 0); tip.rotation.z = -sx * .9; }
+    texLoader.load(f.card, t => { t.colorSpace = THREE.SRGBColorSpace;
+      const pm = new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .32, roughness: .6, side: THREE.DoubleSide });
+      const panel = new THREE.Mesh(new THREE.PlaneGeometry(W, Hh), pm); panel.position.set(0, y0 + Hh / 2, 0); panel.userData.name = f.name;
+      holder.add(panel); pickables.push(panel); });
+    holder.userData.size = y0 + Hh + .3;
+  } else if (f.model) loader.load(f.model, gl => { const m = gl.scene; const b = new THREE.Box3().setFromObject(m), s = new THREE.Vector3(); b.getSize(s);
       const k = size / Math.max(s.y, s.x * .8, s.z * .8); m.scale.setScalar(k); b.setFromObject(m); m.position.y -= b.min.y;
       m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material) { o.material.roughness = .7; o.material.metalness = 0; o.material.side = THREE.DoubleSide; } o.userData.name = f.name; pickables.push(o); } });
       holder.add(m); }, undefined, billboard);
