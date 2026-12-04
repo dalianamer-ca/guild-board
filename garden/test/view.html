@@ -1,0 +1,12 @@
+<!doctype html><html><body style="margin:0;background:#bcd">
+<script type=importmap>{"imports":{"three":"../../lib/three.module.min.js","three/addons/":"../../lib/jsm/"}}</script>
+<script type=module>
+import * as THREE from 'three'; import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const names=new URLSearchParams(location.search).get('m').split(','); const ang=+(new URLSearchParams(location.search).get('a')||0);
+const r=new THREE.WebGLRenderer({antialias:true}); r.setSize(innerWidth,innerHeight); r.outputColorSpace=THREE.SRGBColorSpace; r.setClearColor(0xc8d8e4); document.body.appendChild(r.domElement);
+const s=new THREE.Scene(); s.add(new THREE.HemisphereLight(0xffffff,0x887766,2.2)); const d=new THREE.DirectionalLight(0xffffff,1.6); d.position.set(Math.sin(ang)*4,3,Math.cos(ang)*4); s.add(d);
+const c=new THREE.PerspectiveCamera(30,innerWidth/innerHeight,.1,100); c.position.set(Math.sin(ang)*names.length*2.2,0.45,Math.cos(ang)*names.length*2.2); c.lookAt(0,.4,0);
+let n=0; names.forEach((nm,i)=>new GLTFLoader().load(nm+'.glb',g=>{const m=g.scene;const b=new THREE.Box3().setFromObject(m),sz=new THREE.Vector3();b.getSize(sz);
+ m.scale.setScalar(1/sz.y); b.setFromObject(m); const ce=new THREE.Vector3(); b.getCenter(ce); m.position.set((i-(names.length-1)/2)*1.1-ce.x, -b.min.y-0.1, -ce.z);
+ m.traverse(o=>{if(o.isMesh){o.material.vertexColors=true;}}); s.add(m); if(++n==names.length){r.render(s,c);document.title='done'}}));
+</script></body></html>
