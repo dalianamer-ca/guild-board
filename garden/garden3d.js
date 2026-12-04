@@ -561,7 +561,15 @@ const heroBody = new THREE.Group(); hero.add(heroBody);
 const HERO_H = 1.75;
 const HERO_MOVE = { value: 0 };
 let heroLoaded = false;
-function heroBillboard() { texLoader.load(CFG.hero_img, t => { t.colorSpace = THREE.SRGBColorSpace; const k = t.image.width / t.image.height;
+function heroSpirit() {                                    // 还没有形象的成员: 发光「花灵」(光球 + 花瓣环绕)
+  const core = new THREE.Mesh(new THREE.SphereGeometry(.28, 24, 16), new THREE.MeshBasicMaterial({ color: 0xfff2c4 }));
+  core.position.y = 1.1; heroBody.add(core);
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(.5, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffc8de, transparent: true, opacity: .35, depthWrite: false }));
+  halo.position.y = 1.1; heroBody.add(halo);
+  for (let i = 0; i < 6; i++) { const pt = new THREE.Mesh(new THREE.CircleGeometry(.1, 5), new THREE.MeshBasicMaterial({ color: new THREE.Color().setHSL(.92 + i * .02, .7, .78), side: THREE.DoubleSide }));
+    pt.userData.spin = i; heroBody.add(pt); }
+  heroBody.userData.spirit = true; heroLoaded = true; }
+function heroBillboard() { if (!CFG.hero_img) return heroSpirit(); texLoader.load(CFG.hero_img, t => { t.colorSpace = THREE.SRGBColorSpace; const k = t.image.width / t.image.height;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(HERO_H * k, HERO_H), new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: .1, side: THREE.DoubleSide }));
   m.position.y = HERO_H / 2; m.castShadow = true; m.userData.billboard = true; heroBody.add(m); heroLoaded = true; }); }
 if (CFG.hero_model) loader.load(CFG.hero_model, gl => { const m = gl.scene; const b = new THREE.Box3().setFromObject(m), s = new THREE.Vector3(); b.getSize(s);
@@ -727,6 +735,8 @@ function frame() {
     if (ST.fly && hv > 1) { const p = trail.find(p => p.life <= 0); if (p) { p.life = 1; p.m.position.copy(ST.pos).add(new THREE.Vector3(R(-.3, .3), R(.2, 1.2), R(-.3, .3))); p.v.set(R(-.3, .3), R(-.2, .3), R(-.3, .3)); } }
   }
   hero.position.copy(ST.pos); hero.rotation.y = ST.face;
+  if (heroBody.userData.spirit) for (const c of heroBody.children) if (c.userData.spin !== undefined) {
+    const a = now * 1.6 + c.userData.spin * 1.047; c.position.set(Math.cos(a) * .7, 1.1 + Math.sin(now * 2 + c.userData.spin) * .25, Math.sin(a) * .7); c.lookAt(camera.position); }
   for (const c of heroBody.children) if (c.userData.billboard) { c.lookAt(camera.position.x, hero.position.y + HERO_H / 2, camera.position.z); }
   const gy = groundAt(ST.pos.x, ST.pos.z); heroShadow.position.set(ST.pos.x, gy + .04, ST.pos.z); const hs = Math.max(.2, 1 - (ST.pos.y - gy) / 25); heroShadow.scale.setScalar(hs); heroShadow.material.opacity = .28 * hs;
   { const onWater = !ST.fly && Math.hypot(ST.pos.x, ST.pos.z) < POND_R - .3 && ST.mode === 'free';
