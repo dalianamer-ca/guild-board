@@ -290,27 +290,81 @@ function place(g, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1, sx, sy, 
   const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')),
     new THREE.Vector3(sx ?? s, sy ?? s, sz ?? s)); return g.clone().applyMatrix4(m); }
 const plantMat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .75 });
-{
-  const padG = new THREE.CircleGeometry(1, 28, .25, Math.PI * 2 - .5); padG.rotateX(-Math.PI / 2);
-  { const p = padG.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z); p.setY(i, r * r * .08 + Math.sin(Math.atan2(z, x) * 14) * .01 * r); } }
-  padG.deleteAttribute('uv'); padG.computeVertexNormals();
-  { const p = padG.attributes.position, c = []; for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getZ(i)), a = Math.atan2(p.getZ(i), p.getX(i));
-      const vein = Math.abs(Math.sin(a * 9)) > .93 ? .12 : 0; c.push(.22 + vein, .48 + r * .08 + vein, .2 + vein * .5); }
-    padG.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); }
-  const pads = [];
-  for (let i = 0; i < 26; i++) { const a = R(0, 6.28), r = Math.sqrt(R(.05, 1)) * (POND_R - 1.6); pads.push([Math.cos(a) * r, Math.sin(a) * r, R(.55, 1.15)]); }
-  const padIM = new THREE.InstancedMesh(padG, plantMat, pads.length), o = new THREE.Object3D();
-  pads.forEach(([x, z, s], i) => { o.position.set(x, WATER_Y + .03, z); o.rotation.set(0, R(0, 6.28), 0); o.scale.setScalar(s); o.updateMatrix(); padIM.setMatrixAt(i, o.matrix); });
+{ // 荷塘第二版(12-04, 同 Blender pond_v2): 叶脉贴图浮叶成簇 + 碗状挺水荷叶 + 曲面杯状荷花/花苞
+  const padTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d');
+    const rg = g.createRadialGradient(128, 128, 4, 128, 128, 128); rg.addColorStop(0, '#8fbf52'); rg.addColorStop(.7, '#4f8a2a'); rg.addColorStop(1, '#3d7020');
+    g.fillStyle = rg; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(${R(140, 200) | 0},${R(150, 190) | 0},60,${R(.04, .12)})`; const a = R(0, 6.28), r = Math.sqrt(R(.3, 1)) * 120;
+      g.beginPath(); g.arc(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, R(3, 12), 0, 7); g.fill(); }
+    g.strokeStyle = 'rgba(200,235,150,.55)'; g.lineWidth = 1.6;
+    for (let k = 0; k < 22; k++) { const a = k / 22 * Math.PI * 2; g.beginPath(); g.moveTo(128, 128);
+      g.quadraticCurveTo(128 + Math.cos(a + .08) * 60, 128 + Math.sin(a + .08) * 60, 128 + Math.cos(a) * 124, 128 + Math.sin(a) * 124); g.stroke(); }
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  // 圆叶网格: 7 圈 × 40 段; notch=睡莲缺口; cup=碗状(挺水荷叶)
+  function padGeo(notch, cup) { const n = 40, rings = 7, gap = notch ? .14 : 0, pos = [], uv = [], idx = [], per = notch ? n + 1 : n, ph = R(0, 6.28);
+    pos.push(0, -cup * .2, 0); uv.push(.5, .5);
+    for (let i = 1; i <= rings; i++) { const rho = i / rings;
+      for (let k = 0; k < per; k++) { const t = gap + k / n * (Math.PI * 2 - 2 * gap), rr = rho * (1 + .025 * Math.sin(k * .9 + ph));
+        const y = .01 * rho * rho + .015 * rho ** 3 * Math.sin(t * 7 + ph) + cup * (rho ** 1.6 * .45 + .06 * rho ** 4 * Math.sin(t * 9 + ph * 2)) + (notch ? .03 * rho ** 6 : 0) - cup * .2;
+        pos.push(Math.cos(t) * rr, y, Math.sin(t) * rr); uv.push(.5 + Math.cos(t) * rr * .5, .5 + Math.sin(t) * rr * .5); } }
+    const segs = notch ? per - 1 : per;
+    for (let k = 0; k < segs; k++) idx.push(0, 1 + (k + 1) % per, 1 + k);
+    for (let i = 0; i < rings - 1; i++) { const b0 = 1 + i * per, b1 = 1 + (i + 1) * per;
+      for (let k = 0; k < segs; k++) { const k2 = (k + 1) % per; idx.push(b0 + k, b0 + k2, b1 + k, b0 + k2, b1 + k2, b1 + k); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx); g.computeVertexNormals(); return g; }
+  const padM = new THREE.MeshStandardMaterial({ map: padTex, roughness: .35, side: THREE.DoubleSide });
+  const leafM = new THREE.MeshStandardMaterial({ map: padTex, color: 0x9fc08a, roughness: .6, side: THREE.DoubleSide });
+  const stemM = new THREE.MeshStandardMaterial({ color: 0x5d8a35, roughness: .6 });
+  const placed = [], free = (x, z, d) => placed.every(([a, b]) => (x - a) ** 2 + (z - b) ** 2 > d * d);
+  // 浮叶: 7 簇
+  const pads = [], o = new THREE.Object3D();
+  for (let c = 0; c < 7; c++) { const ca = R(0, 6.28), cr = R(.3, .8) * (POND_R - 1.5), cx = Math.cos(ca) * cr, cz = Math.sin(ca) * cr;
+    for (let k = 0, m = 5 + (R(0, 4) | 0); k < m; k++) { const x = cx + R(-1.8, 1.8), z = cz + R(-1.8, 1.8), r = R(.3, .62);
+      if (Math.hypot(x, z) < POND_R - .9 && free(x, z, r * 1.3)) { pads.push([x, z, r]); placed.push([x, z]); } } }
+  const padIM = new THREE.InstancedMesh(padGeo(true, 0), padM, pads.length);
+  pads.forEach(([x, z, s], i) => { o.position.set(x, WATER_Y + .015, z); o.rotation.set(0, R(0, 6.28), 0); o.scale.setScalar(s); o.updateMatrix(); padIM.setMatrixAt(i, o.matrix);
+    padIM.setColorAt(i, new THREE.Color().setHSL(R(.22, .3), R(.35, .6), R(.75, 1))); });
   padIM.receiveShadow = true; scene.add(padIM);
-  // 荷花: 三层花瓣 + 莲蓬
-  const pk = new THREE.Color(0xf6a3bd), wh = new THREE.Color(0xfff3f6), bs = new THREE.Color(0xf7d7e2);
-  const parts = [];
-  for (let L = 0; L < 3; L++) { const n = [8, 8, 6][L], tilt = [1.05, .75, .42][L], len = [.62, .56, .46][L];
-    for (let k = 0; k < n; k++) parts.push(colorize(place(petalGeo(len, .34, .16, -.06), { rx: tilt, ry: k / n * Math.PI * 2 + L * .3 }), bs, wh, pk)); }
-  const pod = new THREE.CylinderGeometry(.13, .08, .1, 12); pod.deleteAttribute('uv');
-  parts.push(colorize(place(pod, { y: .08 }), new THREE.Color(0xc9d36a), new THREE.Color(0xe6dc6e), new THREE.Color(0xd9cf5a)));
-  const lotusG = mergeGeometries(parts.map(g => { if (g.index) g = g.toNonIndexed(); return g; }));
-  pads.slice(0, 9).forEach(([x, z, s]) => { const m = new THREE.Mesh(lotusG, plantMat); m.position.set(x + .25, WATER_Y + .12, z + .2); m.scale.setScalar(s * .95); m.castShadow = true; scene.add(m); });
+  // 荷花几何: 每瓣 6×8 网格(横向杯状 + 尖端内扣), 颜色根白→尖粉
+  const cBase = new THREE.Color(.97, .95, .8), cMid = new THREE.Color(1, .88, .92), cTip = new THREE.Color(.9, .3, .52);
+  function lotusGeo(open) { const pos = [], col = [], idx = [], tc = new THREE.Color();
+    const layers = open > .4 ? [[9, 1.15, .34, 0], [8, .8, .31, .35], [7, .45, .27, .12]] : [[6, .18, .3, 0], [5, .08, .28, .5]];
+    for (const [n, tilt0, ln, off] of layers) for (let k = 0; k < n; k++) {
+      const ang = k / n * Math.PI * 2 + off + R(-.08, .08), tl = tilt0 * open + R(-.08, .08), Wm = ln * .36, NU = 6, NV = 8, base = pos.length / 3;
+      for (let j = 0; j < NV; j++) { const v = j / (NV - 1), w = Wm * Math.sin(Math.PI * Math.min(.999, v ** .75)) ** .8 + .004;
+        for (let i = 0; i < NU; i++) { const u = i / (NU - 1), lx = (u - .5) * 2 * w;
+          const ly = .55 * Wm * (lx / Wm) ** 2 + .35 * ln * v ** 2.2 * (1 - open * .5), lz = v * ln;
+          const y1 = ly * Math.cos(tl) - lz * Math.sin(tl), z1 = ly * Math.sin(tl) + lz * Math.cos(tl);   // y1: 向外(-) / 内(+)
+          pos.push(Math.cos(ang) * (-y1) - Math.sin(ang) * lx, z1, Math.sin(ang) * (-y1) + Math.cos(ang) * lx);   // 水平: 外向(-y1) + 切向(lx)
+          if (v < .4) tc.copy(cBase).lerp(cMid, v / .4); else tc.copy(cMid).lerp(cTip, (v - .4) / .6); col.push(tc.r, tc.g, tc.b); } }
+      for (let j = 0; j < NV - 1; j++) for (let i = 0; i < NU - 1; i++) { const a = base + j * NU + i; idx.push(a, a + NU, a + 1, a + 1, a + NU, a + NU + 1); } }
+    if (open > .4) { const b = pos.length / 3;                                           // 莲蓬 + 花蕊
+      for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; pos.push(Math.cos(a) * .035, .0, Math.sin(a) * .035, Math.cos(a) * .06, .05, Math.sin(a) * .06); col.push(.75, .8, .3, .8, .85, .35, ); }
+      for (let k = 0; k < 12; k++) { const a = b + k * 2, c = b + ((k + 1) % 12) * 2; idx.push(a, c, a + 1, c, c + 1, a + 1); }
+      const top = pos.length / 3; pos.push(0, .05, 0); col.push(.85, .88, .4); for (let k = 0; k < 12; k++) idx.push(top, b + k * 2 + 1, b + ((k + 1) % 12) * 2 + 1);
+      for (let k = 0; k < 30; k++) { const a = k / 30 * Math.PI * 2, s = pos.length / 3, r0 = .065, h = R(.06, .09), px_ = -Math.sin(a) * .004, pz_ = Math.cos(a) * .004;
+        pos.push(Math.cos(a) * r0 - px_, .02, Math.sin(a) * r0 - pz_, Math.cos(a) * r0 + px_, .02, Math.sin(a) * r0 + pz_,
+                 Math.cos(a) * (r0 + .035) + px_, h, Math.sin(a) * (r0 + .035) + pz_, Math.cos(a) * (r0 + .035) - px_, h, Math.sin(a) * (r0 + .035) - pz_);
+        for (let q = 0; q < 4; q++) col.push(1, .78, .2); idx.push(s, s + 1, s + 2, s, s + 2, s + 3); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx); g.computeVertexNormals(); return g; }
+  const lotusM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, side: THREE.DoubleSide, emissive: 0x3a1a22, emissiveIntensity: .25 });
+  const flowerG = lotusGeo(.92), budG = lotusGeo(.22);
+  const addStem = (x, z, top, r) => { const s = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.2, top - WATER_Y + .3, 6), stemM);
+    s.position.set(x, (top + WATER_Y - .3) / 2, z); scene.add(s); };
+  // 浮花: 1/4 的浮叶上
+  pads.forEach(([x, z, s], i) => { if (i % 4) return; const m = new THREE.Mesh(flowerG, lotusM); m.position.set(x + R(-.1, .1), WATER_Y + .03, z + R(-.1, .1));
+    m.scale.setScalar(R(.5, .7)); m.rotation.y = R(0, 6.28); m.castShadow = true; scene.add(m); });
+  // 挺水荷叶
+  for (let k = 0; k < 11; k++) { const a = R(0, 6.28), r = Math.sqrt(R(.1, .8)) * (POND_R - 1.6), x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (!free(x, z, .9)) continue; const h = R(.12, .5), lr = R(.4, .65), y = WATER_Y + h;
+    addStem(x, z, y, .016); const m = new THREE.Mesh(padGeo(false, R(.7, 1)), leafM); m.position.set(x, y, z); m.scale.setScalar(lr); m.rotation.y = R(0, 6.28);
+    m.castShadow = m.receiveShadow = true; scene.add(m); placed.push([x, z]); }
+  // 挺水荷花 / 花苞
+  for (let k = 0; k < 12; k++) { const a = R(0, 6.28), r = Math.sqrt(R(.1, .8)) * (POND_R - 1.6), x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (!free(x, z, .5)) continue; const y = WATER_Y + R(.35, .8); addStem(x, z, y, .012);
+    const m = new THREE.Mesh(k % 3 === 2 ? budG : flowerG, lotusM); m.position.set(x, y, z); m.scale.setScalar(R(.75, 1)); m.rotation.y = R(0, 6.28); m.castShadow = true; scene.add(m); placed.push([x, z]); }
 }
 
 // ───────── 石灯笼 + 池边香蒲 ─────────
@@ -336,22 +390,33 @@ const plantMat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THRE
   spots.forEach(([x, z], i) => { o.position.set(x, Math.max(H(x, z), WATER_Y), z); o.rotation.y = R(0, 6.28); o.scale.setScalar(R(.8, 1.3)); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
   scene.add(im); }
 
-// ───────── 锦鲤 ─────────
+// ───────── 锦鲤(第二版: 放样鱼身 + 横展大尾鳍 + 胸鳍, 红白黑斑, 游在水面下浅处) ─────────
 const kois = [];
 {
-  const prof = []; for (let i = 0; i <= 14; i++) { const t = i / 14; prof.push(new THREE.Vector2(Math.sin(Math.PI * Math.pow(t, .8)) * .13 * (1 - t * .45), t * 1.0)); }
-  for (let k = 0; k < 7; k++) {
-    const body = new THREE.LatheGeometry(prof, 12); body.deleteAttribute('uv'); body.scale(1, 1, .7); body.rotateX(Math.PI / 2); body.translate(0, 0, -.5);
-    const p = body.attributes.position, c = [], seed = k * 7.3, white = k % 3 === 2;
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const n = vnoise(z * 6 + seed, x * 8 + y * 8);
-      if (y < -.03) c.push(.95, .92, .88); else if (white ? n > .6 : n > .38) c.push(.98, .42, .1); else if (n < .12) c.push(.1, .1, .1); else c.push(.97, .95, .92); }
-    body.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); body.computeVertexNormals();
-    const fish = new THREE.Group(), bm = new THREE.Mesh(body, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .4 })); fish.add(bm);
-    const tailG = new THREE.BufferGeometry(); tailG.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, -.18, 0, .32, .18, 0, .32], 3)); tailG.computeVertexNormals();
-    const tail = new THREE.Mesh(tailG, new THREE.MeshStandardMaterial({ color: 0xffb27a, side: THREE.DoubleSide, transparent: true, opacity: .85 }));
-    tail.position.z = .5; fish.add(tail);
-    fish.scale.setScalar(R(.8, 1.15)); scene.add(fish);
-    kois.push({ fish, tail, r: R(2, POND_R - 2.2), sp: R(.18, .32) * (k % 2 ? 1 : -1), ph: R(0, 6.28), d: R(-.75, -.5), wob: R(.2, .6) });
+  const finM = new THREE.MeshStandardMaterial({ color: 0xffc9a0, side: THREE.DoubleSide, transparent: true, opacity: .78, roughness: .4 });
+  const tri = (arr) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); g.computeVertexNormals(); return g; };
+  for (let k = 0; k < 16; k++) {
+    const NS = 18, NR = 10, pos = [], col = [], idx = [], seed = k * 7.3, kind = k % 4;          // 0/1 红白, 2 大正(带黑), 3 纯橙
+    for (let i = 0; i <= NS; i++) { const t = i / NS, r = .13 * Math.sin(Math.PI * Math.min(.999, t ** .7)) ** .65 + .004, z = .5 - t;   // t=0 尾(+z) → 1 头(-z)
+      for (let j = 0; j < NR; j++) { const a = j / NR * Math.PI * 2, sx = Math.cos(a) * r, sy = Math.sin(a) * r * (Math.sin(a) > 0 ? 1 : .8);
+        pos.push(sx, sy, z); const n = vnoise(z * 5 + seed, sx * 9 + seed * .3);
+        if (sy < -.02) col.push(.96, .94, .9);
+        else if (kind === 3) col.push(1, .5, .12);
+        else if (n > (kind === 1 ? .55 : .4)) col.push(1, .32, .05);
+        else if (kind === 2 && n < .18) col.push(.06, .06, .07);
+        else col.push(.97, .95, .91); } }
+    for (let i = 0; i < NS; i++) for (let j = 0; j < NR; j++) { const a = i * NR + j, b = i * NR + (j + 1) % NR; idx.push(a, b, a + NR, b, b + NR, a + NR); }
+    const body = new THREE.BufferGeometry(); body.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); body.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    body.setIndex(idx); body.computeVertexNormals();
+    const fish = new THREE.Group(); fish.add(new THREE.Mesh(body, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .25, metalness: .05 })));
+    const tail = new THREE.Mesh(tri([0, 0, 0, -.07, .005, .2, -.26, .01, .3, 0, 0, 0, -.26, .01, .3, -.12, 0, .12,
+                                     0, 0, 0, .07, .005, .2, .26, .01, .3, 0, 0, 0, .26, .01, .3, .12, 0, .12]), finM);
+    tail.position.z = .47; fish.add(tail);
+    for (const s of [-1, 1]) fish.add(new THREE.Mesh(tri([s * .08, -.04, -.22, s * .26, -.07, -.08, s * .1, -.05, -.1]), finM));
+    fish.add(new THREE.Mesh(tri([0, .12, -.15, 0, .17, .05, 0, .1, .15]), finM));                 // 背鳍
+    fish.scale.setScalar(R(.65, .95)); scene.add(fish);
+    const grp = k % 5;                                                                               // 5 群, 每群绕各自的圈游
+    kois.push({ fish, tail, r: R(3.5, POND_R - 1.6), sp: (grp % 2 ? 1 : -1) * R(.16, .26), ph: grp * 1.26 + R(-.25, .25), d: R(-.3, -.15), wob: R(.2, .6) });
   }
 }
 
@@ -571,7 +636,30 @@ function exhibit(f, x, z, size, ped) {
   const billboard = () => texLoader.load(f.img, t => { t.colorSpace = THREE.SRGBColorSpace;
     const k = t.image.width / t.image.height, sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, alphaTest: .1 }));
     sp.center.set(.5, .03); sp.scale.set(size * k, size, 1); holder.add(sp); pickables.push(sp); sp.userData.name = f.name; });
-  if (f.card) {                                              // 仙品画屏: 红木框 + 屏檐 + 原画屏心(微微自发光)
+  if (f.relief) {                                            // 原画浮雕: 游戏原画 + 深度图(png 的 RGB=深度 A=轮廓) → 实时生成隆起网格
+    const dimg = new Image(); dimg.src = f.relief + '_d.png';
+    Promise.all([new Promise((ok, bad) => { dimg.onload = ok; dimg.onerror = bad; }), texLoader.loadAsync(f.relief + '_a.webp')]).then(([, t]) => {
+      t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+      const gw = dimg.width, gh = dimg.height, cv = document.createElement('canvas'); cv.width = gw; cv.height = gh;
+      const cx = cv.getContext('2d'); cx.drawImage(dimg, 0, 0); const px = cx.getImageData(0, 0, gw, gh).data;
+      const W = size * 1.15, Hh = W * gh / gw, DEP = W * .13, n = gw * gh;
+      const pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), idx = [];
+      for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { const k = j * gw + i;
+        pos[k * 3] = (i / (gw - 1) - .5) * W; pos[k * 3 + 1] = (1 - j / (gh - 1)) * Hh; pos[k * 3 + 2] = px[k * 4] / 255 * DEP;
+        uv[k * 2] = i / (gw - 1); uv[k * 2 + 1] = 1 - j / (gh - 1); }
+      for (let j = 0; j < gh - 1; j++) for (let i = 0; i < gw - 1; i++) {
+        const a = j * gw + i, b = a + 1, c = a + gw, d = c + 1, q = [a, b, c, d];
+        if (q.some(v => px[v * 4 + 3] < 90)) continue;
+        const ds = q.map(v => px[v * 4]); if (Math.max(...ds) - Math.min(...ds) > 56) continue;     // 前后景断层处不连(免拉丝)
+        idx.push(a, c, b, b, c, d); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      geo.setIndex(idx); geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t, alphaTest: .45, side: THREE.DoubleSide, roughness: .7,
+        emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .2 }));
+      mesh.castShadow = mesh.receiveShadow = true; mesh.userData.name = f.name; holder.add(mesh); pickables.push(mesh);
+      holder.userData.size = Hh;
+    }).catch(billboard);
+  } else if (f.card) {                                              // 仙品画屏: 红木框 + 屏檐 + 原画屏心(微微自发光)
     const W = size * 1.1, Hh = W * 307 / 560, y0 = .45;
     const wood = new THREE.MeshStandardMaterial({ color: 0x7a2a20, roughness: .5 }), gold = new THREE.MeshStandardMaterial({ color: 0xd8b45a, metalness: .6, roughness: .35 });
     const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; holder.add(m); return m; };
