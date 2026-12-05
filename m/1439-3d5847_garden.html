@@ -45,15 +45,13 @@ document.getElementById('hint').textContent = T ? '左下摇杆走/飞 · 右侧
     l.innerHTML = '<div style="max-width:80vw;text-align:center;line-height:1.8">花圃加载失败<br><small style="color:#b8322a">' + msg +
       '</small><br><small>浏览器：' + navigator.userAgent.replace(/</g, '') + '</small><br><small>建议用最新版 Chrome / Edge / Safari 打开</small></div>'; };
   window.addEventListener('error', function (e) { if (document.getElementById('load')) window.__gardenFail((e.message || '脚本错误') + ' ' + (e.filename || '')); });
-  window.addEventListener('unhandledrejection', function (e) { var m = String(e.reason && e.reason.message || e.reason); if (/dynamically imported/i.test(m)) return; if (document.getElementById('load')) window.__gardenFail(m); });
+  window.addEventListener('unhandledrejection', function (e) { if (document.getElementById('load')) window.__gardenFail(String(e.reason && e.reason.message || e.reason)); });
   setTimeout(function () { var x = document.getElementById('load'); if (x && x.textContent.indexOf('失败') < 0) x.textContent = '花圃仍在加载…网络较慢请稍候（首次约需下载 7MB）'; }, 20000);
   if (!window.WebGLRenderingContext) window.__gardenFail('这个浏览器不支持 3D(WebGL)');
 })();
 </script>
 <script type=module>
-import('../garden/garden3d.js').then(() => { sessionStorage.removeItem('gardenRetry'); const l = document.getElementById('load'); if (l) { l.style.opacity = 0; setTimeout(() => l.remove(), 900); } })
-  .catch(e => { const msg = String(e && e.message || e), n = +(sessionStorage.getItem('gardenRetry') || 0);
-    if (/fetch|import|network|load/i.test(msg) && n < 2) { sessionStorage.setItem('gardenRetry', n + 1); location.reload(); return; }   // 网络抖动: 自动刷新重试 2 次
-    sessionStorage.removeItem('gardenRetry'); window.__gardenFail(msg); });
+import('../garden/garden3d.js').then(() => { const l = document.getElementById('load'); if (l) { l.style.opacity = 0; setTimeout(() => l.remove(), 900); } })
+  .catch(e => window.__gardenFail(String(e && e.message || e)));
 </script>
 </body></html>
