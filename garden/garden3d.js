@@ -554,18 +554,22 @@ function flowerGeo(spec) {
 }
 const flowerMat = addWind(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .62 }), 1.0);
 const bushPts = [];
-const lodCache = {};                                        // 主景株: 原画转 3D 的低面数模型, 实例化
+const lodCache = {};
+// ★12-06 gltfpack 量化后 position/normal 是 Int16/Int8 整数数组 → 直接 applyMatrix4 会把缩放后的小数取整成 0(模型缩成一个点) → 先转 Float32
+function deq(g) { for (const k of Object.keys(g.attributes)) { const a = g.attributes[k]; if (a.array instanceof Float32Array && !a.isInterleavedBufferAttribute) continue;
+    const f = new Float32Array(a.count * a.itemSize); for (let i = 0; i < a.count; i++) for (let j = 0; j < a.itemSize; j++) f[i * a.itemSize + j] = [a.getX, a.getY, a.getZ, a.getW][j].call(a, i);
+    g.setAttribute(k, new THREE.BufferAttribute(f, a.itemSize)); } return g; }                                        // 主景株: 原画转 3D 的低面数模型, 实例化
 function featured(spec, pts, height) {
   if (!spec.lod || !pts.length) return;
   const go = gl => { let mesh = null; gl.scene.updateMatrixWorld(true); gl.scene.traverse(o => { if (o.isMesh && !mesh) mesh = o; }); if (!mesh) return;
-    const g = mesh.geometry.clone(); g.applyMatrix4(mesh.matrixWorld); g.computeBoundingBox();
+    const g = deq(mesh.geometry.clone()); g.applyMatrix4(mesh.matrixWorld); g.computeBoundingBox();
     const b = g.boundingBox, k = height / (b.max.y - b.min.y); g.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); g.scale(k, k, k);
     const m = mesh.material.clone(); m.side = THREE.DoubleSide; m.roughness = .7; m.metalness = 0;
     const im = new THREE.InstancedMesh(g, m, pts.length), o = new THREE.Object3D();
     pts.forEach(([x, z, s], i) => { o.position.set(x, H(x, z), z); o.rotation.set(0, R(0, 6.28), 0); o.scale.setScalar(s); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
     im.castShadow = true; im.receiveShadow = true; im.userData.name = spec.name; scene.add(im); pickables.push(im); };
   const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cz = pts.reduce((a, p) => a + p[1], 0) / pts.length;
-  lodPending.push({ cx, cz, load: () => (lodCache[spec.lod] ||= new Promise(r => loader.load(spec.lod, r, undefined, () => r(null)))).then(gl => gl && go(gl)) });
+  lodPending.push({ cx, cz, name: spec.name, load: () => (lodCache[spec.lod] ||= new Promise(r => loader.load(spec.lod, r, undefined, () => r(null)))).then(gl => gl && go(gl)) });
 }
 const lodPending = [];                                      // 按距离加载: 走到 45 米内才下载该花坛的 3D 主景株
 let lodBusy = 0;
@@ -597,8 +601,20 @@ function plantBed(spec, pts, scale = 1) {
     const b = R(.86, 1.12); im.setColorAt(i, cc.setRGB(b, b, b));
     if (i % 3 === 0 && !spec.img) bushPts.push([x + R(-.2, .2), z + R(-.2, .2), sc * R(.5, .75)]); });   // 有原画的花丛自带叶子, 不垫叶团
   im.castShadow = !MOBILE; im.receiveShadow = true; im.userData.name = spec.name; scene.add(im); pickables.push(im);
-  if (!spec.img) return;
+  if (!spec.img && !spec.bed) return;
   const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cz = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+  if (spec.bed) {                                             // ★12-06 有四视图 3D 模型: 整坛种真 3D 花(不用原画十字立牌 → 从上往下看不再是一片片)
+    lodPending.push({ cx, cz, r: 60, load: () => (lodCache[spec.bed] ||= new Promise(r => loader.load(spec.bed, r, undefined, () => r(null)))).then(gl => {
+      if (!gl) return; let mesh = null; gl.scene.updateMatrixWorld(true); gl.scene.traverse(o => { if (o.isMesh && !mesh) mesh = o; }); if (!mesh) return;
+      const g = deq(mesh.geometry.clone()); g.applyMatrix4(mesh.matrixWorld); g.computeBoundingBox();
+      const b = g.boundingBox, k = .55 / (b.max.y - b.min.y); g.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); g.scale(k, k, k);
+      const m = mesh.material.clone(); m.side = THREE.DoubleSide; m.roughness = .7; m.metalness = 0;
+      const cm = new THREE.InstancedMesh(g, m, pts.length), q = new THREE.Object3D();
+      pts.forEach(([x, z, s2], i) => { const sc = s2 * scale * R(.8, 1.15); q.position.set(x, H(x, z) - .02, z); q.rotation.set(0, R(0, 6.28), 0); q.scale.setScalar(sc); q.updateMatrix(); cm.setMatrixAt(i, q.matrix);
+        const bb = R(.9, 1.08); cm.setColorAt(i, cc.setRGB(bb, bb, bb)); });
+      cm.castShadow = !MOBILE; cm.receiveShadow = true; cm.userData.name = spec.name; scene.add(cm); pickables.push(cm);
+      scene.remove(im); const pi = pickables.indexOf(im); if (pi >= 0) pickables.splice(pi, 1); im.dispose(); }) });
+    return; }
   lodPending.push({ cx, cz, r: 60, load: () => (cardTexCache[spec.img] ||= new Promise(res => texLoader.load(spec.img, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; res(t); }, undefined, () => res(null))))
     .then(t => { if (!t) return;                               // 原画到了: 几何花 → 原画十字立牌
       const asp = t.image.width / t.image.height, cm = new THREE.InstancedMesh(cardGeo(asp), cardMat(t), pts.length), q = new THREE.Object3D();
@@ -1073,4 +1089,4 @@ function frame() {
 }
 requestAnimationFrame(frame);
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); if (composer) composer.setSize(innerWidth, innerHeight); });
-window.__garden = { ST, scene, camera };
+window.__garden = { ST, scene, camera, lodPending, lodBusy: () => lodBusy, lodTick };
