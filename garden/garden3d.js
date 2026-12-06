@@ -191,7 +191,7 @@ const WATER_FRAG = `uniform float uTime; uniform sampler2D uNorm; uniform vec3 u
     float r = length(vW.xz); float edge = smoothstep(${(POND_R + .5).toFixed(2)}, ${(POND_R - .3).toFixed(2)}, r);
     float foam = smoothstep(${(POND_R - 1.1).toFixed(2)}, ${(POND_R + .1).toFixed(2)}, r) * (.55 + .45 * sin(uTime * 1.3 + atan(vW.z, vW.x) * 23.)) * .5;
     c = mix(c, vec3(.96, .98, 1.), foam);
-    gl_FragColor = vec4(c, (.5 + fr * .45) * edge);
+    gl_FragColor = vec4(c, (.34 + fr * .6) * edge);              // 俯视更通透(锦鲤颜色透得出来), 斜看仍由菲涅尔反光主导
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
@@ -396,19 +396,27 @@ const kois = [];
   const finM = new THREE.MeshStandardMaterial({ color: 0xffc9a0, side: THREE.DoubleSide, transparent: true, opacity: .78, roughness: .4 });
   const tri = (arr) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); g.computeVertexNormals(); return g; };
   for (let k = 0; k < 16; k++) {
-    const NS = 18, NR = 10, pos = [], col = [], idx = [], seed = k * 7.3, kind = k % 4;          // 0/1 红白, 2 大正(带黑), 3 纯橙
+    // 品种花纹(12-05 改: 旧版随机噪声常整条落在阈值下 → 几乎全白): 0/1 红白(2~3 块大红斑) 2 大正三色(+墨斑) 3 丹顶(头顶红圆) 4 全橙红
+    const NS = 30, NR = 16, pos = [], col = [], idx = [], kind = [0, 1, 2, 0, 4, 1, 3, 2][k % 8];
+    const RED = [.9, .09, .02], WHITE = [.94, .9, .83], INK = [.03, .03, .04], ORG = [1, .34, .02];
+    const blots = [];                                                    // 红斑: 沿鱼身(t=0 尾 → 1 头)的中心/半长/横向偏移
+    if (kind <= 2) { let c = R(.72, .86); const nb = 2 + (Math.random() < .5); for (let b = 0; b < nb && c > .15; b++) { const w = R(.12, .2); blots.push([c, w, R(-.3, .3)]); c -= w * 2 + R(.04, .1); } }
+    if (kind === 3) blots.push([.85, .08, 0]);
+    const inks = kind === 2 ? [[R(.3, .65), R(.03, .05), R(-.6, .6)], [R(.2, .5), R(.025, .04), R(-.6, .6)]] : [];
     for (let i = 0; i <= NS; i++) { const t = i / NS, r = .13 * Math.sin(Math.PI * Math.min(.999, t ** .7)) ** .65 + .004, z = .5 - t;   // t=0 尾(+z) → 1 头(-z)
       for (let j = 0; j < NR; j++) { const a = j / NR * Math.PI * 2, sx = Math.cos(a) * r, sy = Math.sin(a) * r * (Math.sin(a) > 0 ? 1 : .8);
-        pos.push(sx, sy, z); const n = vnoise(z * 5 + seed, sx * 9 + seed * .3);
-        if (sy < -.02) col.push(.96, .94, .9);
-        else if (kind === 3) col.push(1, .5, .12);
-        else if (n > (kind === 1 ? .55 : .4)) col.push(1, .32, .05);
-        else if (kind === 2 && n < .18) col.push(.06, .06, .07);
-        else col.push(.97, .95, .91); } }
-    for (let i = 0; i < NS; i++) for (let j = 0; j < NR; j++) { const a = i * NR + j, b = i * NR + (j + 1) % NR; idx.push(a, b, a + NR, b, b + NR, a + NR); }
+        pos.push(sx, sy, z); const u = Math.cos(a);                                     // u: 横向 -1(右)…1(左), 背脊=0
+        const hit = ([c, w, o]) => { const e = w * (1 - .15 * Math.abs(u - o)) + .025 * Math.sin(a * 5 + c * 40); return Math.abs(t - c) < e && sy > -.06; };
+        let C = WHITE;
+        if (sy < -.04) C = [.9, .87, .8];                                               // 腹部米白
+        else if (kind === 4) C = t > .93 ? WHITE : ORG;
+        else if (inks.some(hit)) C = INK;
+        else if (blots.some(hit)) C = RED;
+        col.push(...C); } }
+    for (let i = 0; i < NS; i++) for (let j = 0; j < NR; j++) { const a = i * NR + j, b = i * NR + (j + 1) % NR; idx.push(a, a + NR, b, b, a + NR, b + NR); }   // 12-05 修: 原绕序反了(法线朝内), 俯视只看到对侧白肚皮内壁 = 锦鲤"偏白"真凶
     const body = new THREE.BufferGeometry(); body.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); body.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     body.setIndex(idx); body.computeVertexNormals();
-    const fish = new THREE.Group(); fish.add(new THREE.Mesh(body, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .25, metalness: .05 })));
+    const fish = new THREE.Group(); fish.add(new THREE.Mesh(body, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: 0 })));   // 低高光: 免得反射天光发白
     const tail = new THREE.Mesh(tri([0, 0, 0, -.07, .005, .2, -.26, .01, .3, 0, 0, 0, -.26, .01, .3, -.12, 0, .12,
                                      0, 0, 0, .07, .005, .2, .26, .01, .3, 0, 0, 0, .26, .01, .3, .12, 0, .12]), finM);
     tail.position.z = .47; fish.add(tail);
@@ -660,23 +668,46 @@ function exhibit(f, x, z, size, ped) {
       holder.userData.size = Hh;
     }).catch(billboard);
   } else if (f.card) {                                              // 仙品画屏: 红木框 + 屏檐 + 原画屏心(微微自发光)
-    const W = size * 1.1, Hh = W * 307 / 560, y0 = .45;
-    const wood = new THREE.MeshStandardMaterial({ color: 0x7a2a20, roughness: .5 }), gold = new THREE.MeshStandardMaterial({ color: 0xd8b45a, metalness: .6, roughness: .35 });
+    // 第二版(12-05): 一体倒圆角大漆框 + 金线内衬 + 弧形上翘屏帽 + 雀替 + 壶门裙板 + 抱鼓墩脚 (旧版=方条拼框, 生硬)
+    const W = size * 1.1, Hh = W * 307 / 560, y0 = .62, FW = .17;
+    const wood = new THREE.MeshPhysicalMaterial({ color: 0x8a2c20, roughness: .42, clearcoat: .6, clearcoatRoughness: .3 });
+    const gold = new THREE.MeshStandardMaterial({ color: 0xd9b45c, metalness: .7, roughness: .32 });
+    const jade = new THREE.MeshPhysicalMaterial({ color: 0x2f7f74, roughness: .45, clearcoat: .5 });
     const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; holder.add(m); return m; };
-    add(new THREE.BoxGeometry(W + .3, .12, .16), wood, 0, y0 - .06, 0); add(new THREE.BoxGeometry(W + .3, .12, .16), wood, 0, y0 + Hh + .06, 0);
-    add(new THREE.BoxGeometry(.14, Hh + .3, .16), wood, -W / 2 - .08, y0 + Hh / 2, 0); add(new THREE.BoxGeometry(.14, Hh + .3, .16), wood, W / 2 + .08, y0 + Hh / 2, 0);
-    add(new THREE.BoxGeometry(W + .06, .03, .17), gold, 0, y0 + .005, 0); add(new THREE.BoxGeometry(W + .06, .03, .17), gold, 0, y0 + Hh - .005, 0);
-    for (const sx of [-1, 1]) { add(new THREE.CylinderGeometry(.06, .07, y0, 8), wood, sx * (W / 2 + .08), y0 / 2, 0);
-      add(new THREE.BoxGeometry(.5, .08, .5), wood, sx * (W / 2 + .08), .04, 0); }
-    const eave = new THREE.CylinderGeometry(.22, .22, W + .7, 16, 1, false, 0, Math.PI); eave.rotateZ(Math.PI / 2);
-    const em = add(eave, new THREE.MeshStandardMaterial({ color: 0x3f8f86, roughness: .5, side: THREE.DoubleSide }), 0, y0 + Hh + .14, 0); em.scale.set(1, .55, 1.4);
-    add(new THREE.SphereGeometry(.09, 12, 8), gold, 0, y0 + Hh + .32, 0);
-    for (const sx of [-1, 1]) { const tip = add(new THREE.ConeGeometry(.06, .3, 6), gold, sx * (W / 2 + .38), y0 + Hh + .2, 0); tip.rotation.z = -sx * .9; }
+    const ext = (shape, d, bv = .025) => { const g = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelSegments: 3, curveSegments: 14 });
+      g.translate(0, 0, -d / 2); return g; };
+    const rrect = (w, h, r, s = new THREE.Shape()) => { const x = -w / 2, y = -h / 2;      // 圆角矩形(做外框/洞)
+      s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; };
+    const ring = (w, h, t, r) => { const s = rrect(w + t * 2, h + t * 2, r); s.holes.push(rrect(w, h, Math.max(.01, r * .35), new THREE.Path())); return s; };
+    const cy = y0 + Hh / 2;
+    add(ext(ring(W, Hh, FW, .12), .1, .03), wood, 0, cy, 0);                                   // 大漆框
+    add(ext(ring(W, Hh, .025, .02), .11, .008), gold, 0, cy, .012);                            // 金线内衬
+    const crest = new THREE.Shape(), cw = W / 2 + .5, ch = .2;                                  // 屏帽: 中间拱起、两端上翘
+    crest.moveTo(-cw + .08, 0); crest.quadraticCurveTo(0, .06, cw - .08, 0); crest.quadraticCurveTo(cw + .06, .02, cw + .1, .2);
+    crest.quadraticCurveTo(cw - .12, .1, cw * .45, ch); crest.quadraticCurveTo(0, ch + .16, -cw * .45, ch);
+    crest.quadraticCurveTo(-cw + .12, .1, -cw - .1, .2); crest.quadraticCurveTo(-cw - .06, .02, -cw + .08, 0);
+    add(ext(crest, .16, .03), jade, 0, y0 + Hh + FW - .02, 0);
+    add(new THREE.SphereGeometry(.085, 16, 12), gold, 0, y0 + Hh + FW + ch + .2, 0);          // 宝珠
+    for (const sx of [-1, 1]) add(new THREE.SphereGeometry(.05, 12, 8), gold, sx * (cw + .08), y0 + Hh + FW + .19, 0);
+    const brk = new THREE.Shape(), bL = Math.min(.42, W * .16);                                // 雀替(上角卷云托)
+    brk.moveTo(0, 0); brk.lineTo(bL, 0); brk.bezierCurveTo(bL * .55, -.03, bL * .35, -.06, bL * .3, -.14); brk.quadraticCurveTo(bL * .12, -.1, .02, -bL * .9); brk.lineTo(0, -bL * .9); brk.lineTo(0, 0);
+    for (const sx of [-1, 1]) { const m = add(ext(brk, .05, .01), gold, sx * W / 2, y0 + Hh, .03); m.scale.x = -sx; }
+    const apron = new THREE.Shape(), aw = W / 2 + FW, ah = y0 - .2;                             // 壶门裙板(下沿弧形开口)
+    apron.moveTo(-aw, 0); apron.lineTo(aw, 0); apron.lineTo(aw, -ah); apron.lineTo(aw * .78, -ah);
+    apron.bezierCurveTo(aw * .7, -ah * .35, aw * .35, -ah * .3, aw * .18, -ah * .45); apron.quadraticCurveTo(0, -ah * .2, -aw * .18, -ah * .45);
+    apron.bezierCurveTo(-aw * .35, -ah * .3, -aw * .7, -ah * .35, -aw * .78, -ah); apron.lineTo(-aw, -ah); apron.lineTo(-aw, 0);
+    add(ext(apron, .06, .015), wood, 0, y0 - FW + .02, 0);
+    for (const sx of [-1, 1]) { const px = sx * (W / 2 + FW / 2);
+      add(new THREE.CylinderGeometry(.065, .075, y0 - FW + .05, 14), wood, px, (y0 - FW) / 2, 0);   // 立柱
+      const drum = new THREE.CylinderGeometry(.2, .2, .14, 24, 1, false, 0, Math.PI); drum.rotateZ(Math.PI / 2); drum.rotateY(Math.PI / 2);
+      add(drum, new THREE.MeshStandardMaterial({ color: 0xd8d0c0, roughness: .7 }), px, .0, 0);   // 抱鼓墩
+      add(new THREE.CylinderGeometry(.03, .03, .16, 14).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), gold, px, .14, 0); }
     texLoader.load(f.card, t => { t.colorSpace = THREE.SRGBColorSpace;
       const pm = new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .32, roughness: .6, side: THREE.DoubleSide });
       const panel = new THREE.Mesh(new THREE.PlaneGeometry(W, Hh), pm); panel.position.set(0, y0 + Hh / 2, 0); panel.userData.name = f.name;
       holder.add(panel); pickables.push(panel); });
-    holder.userData.size = y0 + Hh + .3;
+    holder.userData.size = y0 + Hh + FW + ch + .3;
   } else if (f.model) loader.load(f.model, gl => { const m = gl.scene; const b = new THREE.Box3().setFromObject(m), s = new THREE.Vector3(); b.getSize(s);
       const k = size / Math.max(s.y, s.x * .8, s.z * .8); m.scale.setScalar(k); b.setFromObject(m); m.position.y -= b.min.y;
       m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material) { o.material.roughness = .7; o.material.metalness = 0; o.material.side = THREE.DoubleSide; } o.userData.name = f.name; pickables.push(o); } });
@@ -835,6 +866,7 @@ const pollen = (() => { const N = MOBILE ? 250 : 600, g = new THREE.BufferGeomet
   scene.add(pts); return { pts, seed, N }; })();
 
 // ───────── 状态 / 输入 ─────────
+const DBG_CAM = (() => { const a = (new URLSearchParams(location.search).get('cam') || '').split(',').map(Number); return a.length === 6 && a.every(isFinite) ? a : null; })();
 const ST = { mode: 'intro', t0: 0, fly: true, pos: new THREE.Vector3(0, 220, 0), vel: new THREE.Vector3(), face: 0, yaw: 0, pitch: .35, dist: 7, landed: false };
 const keys = {};
 addEventListener('keydown', e => { const k = e.key.toLowerCase(); keys[k] = true; if (k === ' ' && ST.mode === 'free' && !ST.fly) takeoff(); if (k === 'l' && ST.fly) ST.wantLand = true; });
@@ -975,6 +1007,7 @@ function frame() {
     for (const r of ripples) { r.t = (r.t + dt * .45) % 1; const s2 = .3 + r.t * 1.8; r.m.scale.set(s2, s2, 1);
       r.m.position.set(ST.pos.x, WATER_Y + .03, ST.pos.z); r.m.material.opacity = onWater ? (1 - r.t) * .55 : 0; } }
   for (const p of trail) if (p.life > 0) { p.life -= dt * .9; p.m.position.addScaledVector(p.v, dt); p.m.rotation.x += dt * 3; p.m.rotation.y += dt * 2; p.m.material.opacity = p.life * .8; }
+  if (DBG_CAM) { camera.position.set(DBG_CAM[0], DBG_CAM[1], DBG_CAM[2]); lookAt = new THREE.Vector3(DBG_CAM[3], DBG_CAM[4], DBG_CAM[5]); }   // 预览截图用 ?cam=x,y,z,tx,ty,tz
   camera.lookAt(lookAt);
   { let best = null, bd = 6; for (const e of exhibits) { const d = e.position.distanceTo(ST.pos); if (d < bd) { bd = d; best = e; } }
     if (best && ST.mode === 'free') { const v = best.position.clone(); v.y += best.userData.size + .5; v.project(camera);
