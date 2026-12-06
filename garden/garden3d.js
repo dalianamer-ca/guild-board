@@ -827,15 +827,16 @@ function heroAnimate(mat, geo) {                         // 程序化动作(顶�
           float drop = clamp((.8 - hn) / .38, 0., 1.);
           transformed.z -= sp * side * arm * drop * .2 * L * uWalk;
           // ④ 飞行: 裙摆/袖子向后飘扬, 袖子略上扬, 带波浪
-          float low = 1. - smoothstep(.08, .62, hn), wave = .75 + .25 * sin(uTime * 4. + hn * 9. + sx * 6.);
+          float low = 1. - smoothstep(.08, .62, hn), wave = .75 + .25 * sin(uTime * 4. + hn * 9. + sx / L * 10.5);
           transformed.z -= uFly * (low * low * .13 + arm * drop * .1) * L * wave;
           transformed.y += uFly * (arm * drop * .05 + low * low * .04) * L;
           // ⑤ 呼吸 + 衣袂随风(原有)
           float chest = smoothstep(.6, .7, hn) * (1. - smoothstep(.78, .86, hn));
           transformed.z += sin(uTime * 1.7) * .005 * L * chest;
-          float hk = 1. - hn, amp = (.01 + .03 * uMove) * hk * hk * L;
-          transformed.x += sin(uTime * (2.2 + 3. * uMove) + position.y * 9. + position.z * 4.) * amp;
-          transformed.z -= (.5 + .5 * sin(uTime * 3.1 + position.y * 7.)) * amp * .6;`); }; }
+          // ★12-05: 相位一律用身高归一坐标(gltfpack 量化后 position 是放大的整数 → 原来 position.y*9 相邻顶点相位乱跳 → 走/飞时撕成碎片「水流」)
+          float hk = 1. - hn, amp = (.01 + .03 * uMove) * hk * hk * L, pz = (position.z - uCz) / L;
+          transformed.x += sin(uTime * (2.2 + 3. * uMove) + hn * 15.75 + pz * 7.) * amp;
+          transformed.z -= (.5 + .5 * sin(uTime * 3.1 + hn * 12.25)) * amp * .6;`); }; }
 // 12-05: 人物首选「原画浮雕」(正面=游戏立绘+深度隆起, 背面=同轮廓向后隆起+模糊镜像衣服+发色后脑); 没有再退 AI 3D 模型 → 立牌 → 花灵
 function heroGLB() { loader.load(CFG.hero_model, gl => { const m = gl.scene; const b = new THREE.Box3().setFromObject(m), s = new THREE.Vector3(); b.getSize(s);
     m.scale.setScalar(HERO_H / s.y); b.setFromObject(m); m.position.y -= b.min.y; const c = new THREE.Vector3(); b.getCenter(c); m.position.x -= c.x; m.position.z -= c.z;
