@@ -814,10 +814,12 @@ function heroAnimate(mat, geo) {                         // 程序化动作(顶�
 ` + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
           float L = uY1 - uY0, hn = clamp((position.y - uY0) / L, 0., 1.);
           float sx = position.x - uCx, side = clamp(sx / (uSh * 1.3), -1., 1.), sp = sin(uPhase), cp = cos(uPhase);
-          // ① 迈步: 裙摆左右交替前后摆(像腿在裙下走), 越靠下摆幅越大; 抬脚那侧略上提
-          float leg = 1. - smoothstep(.04, .52, hn);
-          transformed.z += sp * side * leg * .13 * L * uWalk;
-          transformed.y += max(0., sp * side) * leg * leg * .025 * L * uWalk;
+          // ① 走路(12-06 用户: 下半身连腿带鞋整体左右甩) → 脚底钉住不动; 只有裙摆中段轻轻交替前后 + 向后拖 + 沿裙周波纹(布料感, 不是整块扭)
+          float pin = smoothstep(.0, .12, hn), skirt = (1. - smoothstep(.12, .55, hn)) * pin;
+          vec2 rr = vec2(sx, position.z - uCz); float rl = length(rr) + 1e-4, ang = atan(rr.x, rr.y);
+          transformed.z += sp * side * skirt * .03 * L * uWalk - skirt * .025 * L * uWalk;
+          float rip = sin(ang * 3. + uPhase * 2.) * skirt * .012 * L * uWalk;
+          transformed.x += rr.x / rl * rip; transformed.z += rr.y / rl * rip;
           // ② 上身反向轻扭(绕身体中轴)
           float up = smoothstep(.42, .7, hn), tw = -sp * .09 * uWalk * up;
           vec2 q = vec2(transformed.x - uCx, transformed.z - uCz); q = vec2(q.x * cos(tw) - q.y * sin(tw), q.x * sin(tw) + q.y * cos(tw));
@@ -834,9 +836,10 @@ function heroAnimate(mat, geo) {                         // 程序化动作(顶�
           float chest = smoothstep(.6, .7, hn) * (1. - smoothstep(.78, .86, hn));
           transformed.z += sin(uTime * 1.7) * .005 * L * chest;
           // ★12-05: 相位一律用身高归一坐标(gltfpack 量化后 position 是放大的整数 → 原来 position.y*9 相邻顶点相位乱跳 → 走/飞时撕成碎片「水流」)
-          float hk = 1. - hn, amp = (.01 + .03 * uMove) * hk * hk * L, pz = (position.z - uCz) / L;
-          transformed.x += sin(uTime * (2.2 + 3. * uMove) + hn * 15.75 + pz * 7.) * amp;
-          transformed.z -= (.5 + .5 * sin(uTime * 3.1 + hn * 12.25)) * amp * .6;`); }; }
+          // 衣袂随风: 脚底钉住, 振幅随裙周角度变化(不再整块平移 → 不会看着像下半身在甩)
+          float amp = (.004 + .008 * uMove) * skirt * L;
+          transformed.x += sin(uTime * (2.2 + 3. * uMove) + hn * 15.75 + ang * 2.) * amp;
+          transformed.z -= (.5 + .5 * sin(uTime * 3.1 + hn * 12.25 + ang)) * amp * .6;`); }; }
 // 12-05: 人物首选「原画浮雕」(正面=游戏立绘+深度隆起, 背面=同轮廓向后隆起+模糊镜像衣服+发色后脑); 没有再退 AI 3D 模型 → 立牌 → 花灵
 function heroGLB() { loader.load(CFG.hero_model, gl => { const m = gl.scene; const b = new THREE.Box3().setFromObject(m), s = new THREE.Vector3(); b.getSize(s);
     m.scale.setScalar(HERO_H / s.y); b.setFromObject(m); m.position.y -= b.min.y; const c = new THREE.Vector3(); b.getCenter(c); m.position.x -= c.x; m.position.z -= c.z;
@@ -1016,7 +1019,7 @@ function frame() {
       heroBody.rotation.z += (Math.sin(now * 1.1) * .05 - heroBody.rotation.z) * Math.min(1, dt * 3); }
     else { heroBody.rotation.x += ((hv > .5 ? (run ? .1 : .05) : 0) - heroBody.rotation.x) * Math.min(1, dt * 6);
       heroBody.position.y = Math.abs(Math.cos(ph)) * .045 * ww - .02 * ww;                  // 每迈一步起伏一次
-      heroBody.rotation.z = Math.sin(ph) * .035 * ww; }
+      heroBody.rotation.z = Math.sin(ph) * .01 * ww; }                                      // 12-06: 整身左右摇 .035→.01(看着像下半身在甩)
     const ch = ST.fly ? .9 : 1.3; camTarget.copy(ST.pos).add(new THREE.Vector3(0, ch, 0));
     camWant.set(camTarget.x + Math.sin(ST.yaw) * Math.cos(ST.pitch) * ST.dist, camTarget.y + Math.sin(ST.pitch) * ST.dist, camTarget.z + Math.cos(ST.yaw) * Math.cos(ST.pitch) * ST.dist);
     const gy = H(camWant.x, camWant.z) + .6; if (camWant.y < gy) camWant.y = gy;
