@@ -805,13 +805,10 @@ function heroSpirit() {                                    // 还没有形象的
 function heroBillboard() { if (!CFG.hero_img) return heroSpirit(); texLoader.load(CFG.hero_img, t => { t.colorSpace = THREE.SRGBColorSpace; const k = t.image.width / t.image.height;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(HERO_H * k, HERO_H), new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: .1, side: THREE.DoubleSide }));
   m.position.y = HERO_H / 2; m.castShadow = true; m.userData.billboard = true; heroBody.add(m); heroLoaded = true; }); }
-if (CFG.hero_model) loader.load(CFG.hero_model, gl => { const m = gl.scene; const b = new THREE.Box3().setFromObject(m), s = new THREE.Vector3(); b.getSize(s);
-    m.scale.setScalar(HERO_H / s.y); b.setFromObject(m); m.position.y -= b.min.y; const c = new THREE.Vector3(); b.getCenter(c); m.position.x -= c.x; m.position.z -= c.z;
-    m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) { o.material.roughness = .75; o.material.metalness = 0;
-      o.material.side = THREE.DoubleSide;
-      o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox, st = heroStats(o.geometry);
-      o.material.customProgramCacheKey = () => 'heroAnim';
-      o.material.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uTime: WIND.time, uMove: HERO_MOVE, uPhase: HERO_ANIM.phase, uWalk: HERO_ANIM.walk, uFly: HERO_ANIM.fly,
+function heroAnimate(mat, geo) {                         // 程序化动作(顶点着色器): 迈步/扭身/摆袖/飞行飘带/呼吸
+      geo.computeBoundingBox(); const bb = geo.boundingBox, st = heroStats(geo);
+      mat.customProgramCacheKey = () => 'heroAnim';
+      mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uTime: WIND.time, uMove: HERO_MOVE, uPhase: HERO_ANIM.phase, uWalk: HERO_ANIM.walk, uFly: HERO_ANIM.fly,
           uY0: { value: bb.min.y }, uY1: { value: bb.max.y }, uCx: { value: st.cx }, uCz: { value: st.cz }, uSh: { value: st.sh } });
         sh.vertexShader = `uniform float uTime, uMove, uPhase, uWalk, uFly, uY0, uY1, uCx, uCz, uSh;
 ` + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -838,8 +835,36 @@ if (CFG.hero_model) loader.load(CFG.hero_model, gl => { const m = gl.scene; cons
           transformed.z += sin(uTime * 1.7) * .005 * L * chest;
           float hk = 1. - hn, amp = (.01 + .03 * uMove) * hk * hk * L;
           transformed.x += sin(uTime * (2.2 + 3. * uMove) + position.y * 9. + position.z * 4.) * amp;
-          transformed.z -= (.5 + .5 * sin(uTime * 3.1 + position.y * 7.)) * amp * .6;`); }; } } });
-    m.rotation.y = CFG.hero_model_rot || 0; heroBody.add(m); heroLoaded = true; }, undefined, heroBillboard);
+          transformed.z -= (.5 + .5 * sin(uTime * 3.1 + position.y * 7.)) * amp * .6;`); }; }
+// 12-05: 人物首选「原画浮雕」(正面=游戏立绘+深度隆起, 背面=同轮廓向后隆起+模糊镜像衣服+发色后脑); 没有再退 AI 3D 模型 → 立牌 → 花灵
+function heroGLB() { loader.load(CFG.hero_model, gl => { const m = gl.scene; const b = new THREE.Box3().setFromObject(m), s = new THREE.Vector3(); b.getSize(s);
+    m.scale.setScalar(HERO_H / s.y); b.setFromObject(m); m.position.y -= b.min.y; const c = new THREE.Vector3(); b.getCenter(c); m.position.x -= c.x; m.position.z -= c.z;
+    m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) { o.material.roughness = .75; o.material.metalness = 0;
+      o.material.side = THREE.DoubleSide; heroAnimate(o.material, o.geometry); } } });
+    m.rotation.y = CFG.hero_model_rot || 0; heroBody.add(m); heroLoaded = true; }, undefined, heroBillboard); }
+function heroRelief() {
+  const dimg = new Image(); dimg.src = CFG.hero_relief + '_d.png';
+  Promise.all([new Promise((ok, bad) => { dimg.onload = ok; dimg.onerror = bad; }), texLoader.loadAsync(CFG.hero_relief + '_a.webp'), texLoader.loadAsync(CFG.hero_relief + '_b.webp')]).then(([, ta, tb]) => {
+    for (const t of [ta, tb]) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; }
+    const gw = dimg.width, gh = dimg.height, cv = document.createElement('canvas'); cv.width = gw; cv.height = gh;
+    const cx = cv.getContext('2d'); cx.drawImage(dimg, 0, 0); const px = cx.getImageData(0, 0, gw, gh).data, n = gw * gh;
+    const Hh = HERO_H, W = Hh * gw / gh, DF = W * .3, DB = W * .26;                  // 正面/背面最大隆起(米)
+    const pos = new Float32Array(n * 6), uv = new Float32Array(n * 4), fi = [], bi = [];
+    for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { const k = j * gw + i, x = (i / (gw - 1) - .5) * W, y = (1 - j / (gh - 1)) * Hh;
+      pos.set([x, y, px[k * 4] / 255 * DF], k * 3); pos.set([x, y, -px[k * 4 + 1] / 255 * DB], (n + k) * 3);
+      uv.set([i / (gw - 1), 1 - j / (gh - 1)], k * 2); uv.set([i / (gw - 1), 1 - j / (gh - 1)], (n + k) * 2); }
+    for (let j = 0; j < gh - 1; j++) for (let i = 0; i < gw - 1; i++) {
+      const a = j * gw + i, b = a + 1, c = a + gw, d = c + 1, q = [a, b, c, d];
+      if (q.some(v => px[v * 4 + 3] < 90)) continue;
+      const ds = q.map(v => px[v * 4]); if (Math.max(...ds) - Math.min(...ds) < 70) fi.push(a, c, b, b, c, d);   // 正面(断层处不连)
+      bi.push(n + a, n + b, n + c, n + b, n + d, n + c); }                                                        // 背面(绕序反 → 法线朝后)
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    geo.setIndex([...fi, ...bi]); geo.addGroup(0, fi.length, 0); geo.addGroup(fi.length, bi.length, 1); geo.computeVertexNormals();
+    const mk = (t, e) => new THREE.MeshStandardMaterial({ map: t, alphaTest: .45, roughness: .75, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: e });
+    const mats = [mk(ta, .22), mk(tb, .12)]; for (const mt of mats) heroAnimate(mt, geo);
+    const m = new THREE.Mesh(geo, mats); m.castShadow = m.receiveShadow = true; heroBody.add(m); heroLoaded = true;
+  }).catch(() => CFG.hero_model ? heroGLB() : heroBillboard()); }
+if (CFG.hero_relief) heroRelief(); else if (CFG.hero_model) heroGLB();
 else heroBillboard();
 const plate = document.createElement('div');                // 头顶名牌(魔兽式)
 plate.style.cssText = 'position:fixed;left:0;top:0;z-index:4;pointer-events:none;text-align:center;font:700 15px "Songti SC","STSong",serif;color:#ffe38a;' +
@@ -866,7 +891,7 @@ const pollen = (() => { const N = MOBILE ? 250 : 600, g = new THREE.BufferGeomet
   scene.add(pts); return { pts, seed, N }; })();
 
 // ───────── 状态 / 输入 ─────────
-const DBG_CAM = (() => { const a = (new URLSearchParams(location.search).get('cam') || '').split(',').map(Number); return a.length === 6 && a.every(isFinite) ? a : null; })();
+const DBG_CAM = (() => { const a = (new URLSearchParams(location.search).get('cam') || '').split(',').map(Number); return a.length === 6 && a.every(isFinite) ? a : null; })(), DBG_REL = new URLSearchParams(location.search).has('rel');
 const ST = { mode: 'intro', t0: 0, fly: true, pos: new THREE.Vector3(0, 220, 0), vel: new THREE.Vector3(), face: 0, yaw: 0, pitch: .35, dist: 7, landed: false };
 const keys = {};
 addEventListener('keydown', e => { const k = e.key.toLowerCase(); keys[k] = true; if (k === ' ' && ST.mode === 'free' && !ST.fly) takeoff(); if (k === 'l' && ST.fly) ST.wantLand = true; });
@@ -1007,7 +1032,8 @@ function frame() {
     for (const r of ripples) { r.t = (r.t + dt * .45) % 1; const s2 = .3 + r.t * 1.8; r.m.scale.set(s2, s2, 1);
       r.m.position.set(ST.pos.x, WATER_Y + .03, ST.pos.z); r.m.material.opacity = onWater ? (1 - r.t) * .55 : 0; } }
   for (const p of trail) if (p.life > 0) { p.life -= dt * .9; p.m.position.addScaledVector(p.v, dt); p.m.rotation.x += dt * 3; p.m.rotation.y += dt * 2; p.m.material.opacity = p.life * .8; }
-  if (DBG_CAM) { camera.position.set(DBG_CAM[0], DBG_CAM[1], DBG_CAM[2]); lookAt = new THREE.Vector3(DBG_CAM[3], DBG_CAM[4], DBG_CAM[5]); }   // 预览截图用 ?cam=x,y,z,tx,ty,tz
+  if (DBG_CAM) { const o = DBG_REL ? hero.position : new THREE.Vector3();          // 预览截图用 ?cam=x,y,z,tx,ty,tz (&rel=1 → 相对人物)
+    camera.position.set(DBG_CAM[0], DBG_CAM[1], DBG_CAM[2]).add(o); lookAt = new THREE.Vector3(DBG_CAM[3], DBG_CAM[4], DBG_CAM[5]).add(o); }
   camera.lookAt(lookAt);
   { let best = null, bd = 6; for (const e of exhibits) { const d = e.position.distanceTo(ST.pos); if (d < bd) { bd = d; best = e; } }
     if (best && ST.mode === 'free') { const v = best.position.clone(); v.y += best.userData.size + .5; v.project(camera);
