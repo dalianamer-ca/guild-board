@@ -393,7 +393,7 @@ const plantMat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THRE
 // ───────── 锦鲤(第二版: 放样鱼身 + 横展大尾鳍 + 胸鳍, 红白黑斑, 游在水面下浅处) ─────────
 const kois = [];
 {
-  const finM = new THREE.MeshStandardMaterial({ color: 0xffc9a0, side: THREE.DoubleSide, transparent: true, opacity: .78, roughness: .4 });
+  const finM = new THREE.MeshStandardMaterial({ color: 0xfff0e0, emissive: 0x402010, side: THREE.DoubleSide, transparent: true, opacity: .62, roughness: .4, depthWrite: false });
   const tri = (arr) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); g.computeVertexNormals(); return g; };
   for (let k = 0; k < 16; k++) {
     // 品种花纹(12-05 改: 旧版随机噪声常整条落在阈值下 → 几乎全白): 0/1 红白(2~3 块大红斑) 2 大正三色(+墨斑) 3 丹顶(头顶红圆) 4 全橙红
@@ -403,7 +403,9 @@ const kois = [];
     if (kind <= 2) { let c = R(.72, .86); const nb = 2 + (Math.random() < .5); for (let b = 0; b < nb && c > .15; b++) { const w = R(.12, .2); blots.push([c, w, R(-.3, .3)]); c -= w * 2 + R(.04, .1); } }
     if (kind === 3) blots.push([.85, .08, 0]);
     const inks = kind === 2 ? [[R(.3, .65), R(.03, .05), R(-.6, .6)], [R(.2, .5), R(.025, .04), R(-.6, .6)]] : [];
-    for (let i = 0; i <= NS; i++) { const t = i / NS, r = .13 * Math.sin(Math.PI * Math.min(.999, t ** .7)) ** .65 + .004, z = .5 - t;   // t=0 尾(+z) → 1 头(-z)
+    for (let i = 0; i <= NS; i++) { const t = i / NS, z = .5 - t;   // t=0 尾(+z) → 1 头(-z)
+      // ★12-06 用户: 像水里的老鼠(尖嘴+胖尾根+细尾) → 锦鲤体型: 尾柄细、最宽处靠前(t≈.62)、头部圆钝(椭圆收口, 不是尖嘴)
+      const r = .135 * (t < .62 ? .2 + .8 * Math.sin(Math.PI / 2 * t / .62) ** 1.3 : Math.sqrt(Math.max(0, 1 - ((t - .62) / .38) ** 2.4))) + .003;
       for (let j = 0; j < NR; j++) { const a = j / NR * Math.PI * 2, sx = Math.cos(a) * r, sy = Math.sin(a) * r * (Math.sin(a) > 0 ? 1 : .8);
         pos.push(sx, sy, z); const u = Math.cos(a);                                     // u: 横向 -1(右)…1(左), 背脊=0
         const hit = ([c, w, o]) => { const e = w * (1 - .15 * Math.abs(u - o)) + .025 * Math.sin(a * 5 + c * 40); return Math.abs(t - c) < e && sy > -.06; };
@@ -417,11 +419,16 @@ const kois = [];
     const body = new THREE.BufferGeometry(); body.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); body.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     body.setIndex(idx); body.computeVertexNormals();
     const fish = new THREE.Group(); fish.add(new THREE.Mesh(body, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: 0 })));   // 低高光: 免得反射天光发白
-    const tail = new THREE.Mesh(tri([0, 0, 0, -.07, .005, .2, -.26, .01, .3, 0, 0, 0, -.26, .01, .3, -.12, 0, .12,
-                                     0, 0, 0, .07, .005, .2, .26, .01, .3, 0, 0, 0, .26, .01, .3, .12, 0, .12]), finM);
-    tail.position.z = .47; fish.add(tail);
-    for (const s of [-1, 1]) fish.add(new THREE.Mesh(tri([s * .08, -.04, -.22, s * .26, -.07, -.08, s * .1, -.05, -.1]), finM));
-    fish.add(new THREE.Mesh(tri([0, .12, -.15, 0, .17, .05, 0, .1, .15]), finM));                 // 背鳍
+    // 大尾鳍: 扇形开叉(两边长中间短), 俯视一眼就是鱼尾; 胸鳍大圆扇; 背鳍长条; 头两侧黑眼
+    const fan = (n, a0, a1, len, y = 0) => { const v = []; for (let q = 0; q < n; q++) { const s0 = a0 + (a1 - a0) * q / n, s1 = a0 + (a1 - a0) * (q + 1) / n;
+        const L0 = len(q / n), L1 = len((q + 1) / n); v.push(0, y, 0, Math.sin(s0) * L0, y, Math.cos(s0) * L0, Math.sin(s1) * L1, y, Math.cos(s1) * L1); } return tri(v); };
+    const tail = new THREE.Mesh(fan(14, -.75, .75, u => .2 + .2 * Math.abs(u * 2 - 1) ** .7), finM);
+    tail.position.z = .48; fish.add(tail);
+    for (const sd of [-1, 1]) { const pf = new THREE.Mesh(fan(8, sd > 0 ? .5 : -1.9, sd > 0 ? 1.9 : -.5, u => .13 + .04 * Math.sin(u * Math.PI)), finM);
+      pf.position.set(sd * .09, -.05, -.2); pf.rotation.z = sd * -.25; fish.add(pf); }
+    fish.add(new THREE.Mesh(tri([0, .125, -.12, 0, .2, .02, 0, .1, .2, 0, .125, -.12, 0, .1, .2, 0, .11, .02]), finM));   // 背鳍
+    const eyeG = new THREE.SphereGeometry(.018, 8, 6), eyeM = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: .2 });
+    for (const sd of [-1, 1]) { const e = new THREE.Mesh(eyeG, eyeM); e.position.set(sd * .085, .03, -.4); fish.add(e); }
     fish.scale.setScalar(R(.65, .95)); scene.add(fish);
     const grp = k % 5;                                                                               // 5 群, 每群绕各自的圈游
     kois.push({ fish, tail, r: R(3.5, POND_R - 1.6), sp: (grp % 2 ? 1 : -1) * R(.16, .26), ph: grp * 1.26 + R(-.25, .25), d: R(-.3, -.15), wob: R(.2, .6) });
@@ -1071,8 +1078,8 @@ function frame() {
   // 锦鲤
   for (const k of kois) { const a = k.ph + now * k.sp; const x = Math.cos(a) * k.r + Math.sin(now * .3 + k.ph) * .8, z = Math.sin(a) * k.r;
     const nx = Math.cos(a + .05 * Math.sign(k.sp)) * k.r + Math.sin((now + .05) * .3 + k.ph) * .8, nz = Math.sin(a + .05 * Math.sign(k.sp)) * k.r;
-    k.fish.position.set(x, WATER_Y + k.d * .5 - .05, z); k.fish.lookAt(nx, k.fish.position.y, nz); k.fish.rotateY(Math.PI + Math.sin(now * 6 + k.ph) * .12);
-    k.tail.rotation.y = Math.sin(now * 9 + k.ph) * .5; }
+    k.fish.position.set(x, WATER_Y + k.d * .5 - .05, z); k.fish.lookAt(nx, k.fish.position.y, nz); k.fish.rotateY(Math.PI + Math.sin(now * 2.6 + k.ph) * .07);
+    k.tail.rotation.y = Math.sin(now * 2.6 + k.ph - 1.2) * .3; }   // 12-06: 慢摆(快甩像老鼠窜)
   // 蝴蝶
   for (const b of butterflies) { const t2 = now * b.sp + b.ph; const x = b.cx + Math.sin(t2) * b.rad + Math.sin(t2 * 2.3) * 1.2, z = b.cz + Math.cos(t2 * .8) * b.rad;
     const y = H(x, z) + .7 + Math.abs(Math.sin(t2 * 1.7)) * 1.2; const p = b.b.position, ox = p.x, oz = p.z; p.set(x, y, z);
