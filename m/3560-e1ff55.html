@@ -1,0 +1,115 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>瑄瑄 · 花笺名帖</title><style>
+:root{--bg:#f7f0e3;--fg:#3b3230;--mut:#7a6a5c;--line:#e6d9c0;--card:#fffdf7;--gold:#c4a15a;--ok:#2f7d5e;--low:#b8322a;--lowbg:#f8e3df;
+  --max:#2f6f8f;--gap:#a87a1c;--acc:#b2456e;--ou:#d98c97;--ou2:#f3d9dc;--qing:#7fb3a3;--zhu:#b8322a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+a{color:inherit}a.mn{color:var(--acc);text-decoration:none;border-bottom:1px dotted currentColor}
+h1,h2,h3{font-family:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC","SimSun",serif;letter-spacing:2px}
+h1{font-size:20px;margin:6px 0 4px}h2{font-size:16px;margin:24px 0 10px;display:flex;align-items:center;gap:10px}
+h2:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--gold),#0000)}.mut{color:var(--mut)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;background:var(--card)}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child,td.l,th.l{text-align:left}th{color:var(--mut);font-weight:600;font-size:12px;background:#f3ead8}
+td.low{color:var(--low);background:var(--lowbg);font-weight:600}td.ok{color:var(--ok)}td.max{color:var(--max);font-weight:600}
+td.gap,td.miss{color:var(--gap)}td.na{color:var(--mut)}.tag{font-size:11px;color:var(--mut);margin-left:4px}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:8px;box-shadow:0 2px 8px #7a5a2a12}
+ul{margin:4px 0 0 18px;padding:0}li{margin:3px 0}.legend span{margin-right:14px}
+.chip{display:inline-block;font-size:11px;padding:0 6px;border-radius:9px;background:var(--line);color:var(--mut);margin:0 2px}
+hr{border:0;border-top:1px solid var(--line)!important}
+th.srt{cursor:pointer;user-select:none}th.srt:hover{color:var(--acc)}
+th.srt[data-s=a]:after{content:" ▲";font-size:10px;color:var(--acc)}th.srt[data-s=d]:after{content:" ▼";font-size:10px;color:var(--acc)}
+
+:root{--xuan:#f7f0e3;--xuan2:#efe4d0;--ink:#3b3230;--ink2:#7a6a5c;--ou:#d98c97;--ou2:#f3d9dc;--qing:#7fb3a3;--jin:#c4a15a;--zhu:#b8322a}
+body{background:var(--xuan);color:var(--ink);font-family:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC","SimSun",serif}
+.paper{background-color:var(--xuan);background-image:
+  radial-gradient(circle at 20% 30%,#0000000a 0 1px,#0000 2px),radial-gradient(circle at 70% 80%,#00000008 0 1px,#0000 2px),
+  linear-gradient(180deg,#fffaf0,var(--xuan));background-size:7px 7px,11px 11px,100% 100%}
+.scene{position:relative;height:86vh;min-height:560px;max-height:900px;overflow:hidden;background-size:cover;background-position:center 35%}
+.scene:after{content:"";position:absolute;left:0;right:0;bottom:0;height:22%;background:linear-gradient(#0000,var(--xuan));pointer-events:none}
+.scene .char{position:absolute;left:50%;bottom:7%;height:74%;transform:translateX(-50%);filter:drop-shadow(0 12px 10px #0004);z-index:2}
+.scene .scenevid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 40%;z-index:1}
+.scenewrap{position:relative;overflow:hidden}
+.scenefill{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(24px) brightness(.92) saturate(.9);transform:scale(1.1)}
+.scene.vid{height:auto;min-height:0;max-height:none;margin:0 auto;
+  box-shadow:0 0 40px #0004}
+.scene .back{position:absolute;left:12px;top:12px;z-index:4;font:13px/1 -apple-system,"PingFang SC",sans-serif;color:#fff;text-decoration:none;
+  background:#0005;padding:6px 11px;border-radius:14px;backdrop-filter:blur(4px)}
+.mingtie{position:absolute;right:5%;top:9%;z-index:3;display:flex;flex-direction:column;align-items:center;gap:12px}
+.tiqian{writing-mode:vertical-rl;background:linear-gradient(90deg,#fdf8ee,#f3e8d4);
+  border:1px solid var(--jin);outline:3px double #c4a15a88;outline-offset:3px;padding:16px 9px;box-shadow:0 6px 16px #0003;
+  letter-spacing:6px;color:var(--ink)}
+.tiqian b{font-size:26px;font-weight:700;text-orientation:upright;letter-spacing:4px}.tiqian small{display:block;font-size:12px;color:var(--ink2);letter-spacing:3px;margin-top:6px}
+.seals{display:flex;flex-direction:column;gap:8px}
+.seal{width:38px;height:38px;border:2px solid var(--zhu);color:var(--zhu);background:#fff8f2cc;border-radius:4px;
+  display:grid;place-items:center;font-size:13px;line-height:1.05;text-align:center;font-weight:700;transform:rotate(-6deg);box-shadow:inset 0 0 0 2px #fff8f2}
+.seal.s2{transform:rotate(5deg);color:#2f6f5e;border-color:#2f6f5e}
+.motto{position:absolute;left:6%;top:12%;z-index:3;writing-mode:vertical-rl;color:#fffdf6;font-size:14px;letter-spacing:5px;
+  text-shadow:0 1px 4px #000a;max-height:46%;white-space:pre-line}
+.line{max-width:640px;margin:-34px auto 0;position:relative;z-index:3;text-align:center;padding:0 14px}
+.line .tl{display:inline-block;background:var(--xuan);border:1px solid var(--jin);border-radius:22px;padding:8px 16px;font-size:14px;color:var(--ink);
+  box-shadow:0 4px 14px #0001}
+.line .tl em{font-style:normal;color:var(--zhu);font-weight:700;margin:0 2px}
+.sec{max-width:640px;margin:0 auto;padding:22px 14px 0}
+.sec h3{font-size:17px;margin:0 0 10px;letter-spacing:4px;display:flex;align-items:center;gap:10px;color:var(--ink)}
+.sec h3:before,.sec h3:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#0000,var(--jin),#0000)}
+.pu{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:4px 0 6px}
+@media (max-width:520px){.pu{grid-template-columns:repeat(2,1fr)}}
+.card{position:relative;background:linear-gradient(180deg,#fffdf7,#f4ead8);
+  border:1px solid #e3d3b4;border-radius:6px;padding:10px 8px 10px;text-align:center;box-shadow:0 3px 10px #7a5a2a1a}
+.card:before{content:"";position:absolute;inset:4px;border:1px solid #e9dcc3;border-radius:4px;pointer-events:none}
+.card img{width:100%;height:130px;object-fit:contain;filter:drop-shadow(0 6px 6px #0002)}
+.card b{display:block;font-size:15px;margin-top:4px;letter-spacing:1px}
+.card .lv{position:absolute;top:8px;left:8px;font:700 12px/1 -apple-system,sans-serif;color:#fff;background:var(--ou);border-radius:10px;padding:3px 7px}
+.card .gd{position:absolute;top:8px;right:8px;font-size:11px;color:var(--gd);border:1px solid var(--gd);border-radius:3px;padding:1px 4px;background:#fffdf7}
+.card .src{font-size:11px;color:var(--ink2)}
+.pondcard{display:block;position:relative;width:min(100%,460px);margin:0 auto;aspect-ratio:380/260;border-radius:50%;overflow:hidden;
+  border:3px solid var(--jin);outline:1px solid #c4a15a66;outline-offset:5px;box-shadow:0 8px 24px #3b5a3a33,inset 0 0 30px #0003;text-decoration:none}
+.pondcard video{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.04)}
+.pondcard:after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 40px 12px #f7f0e3cc;pointer-events:none}
+.pondcard span{position:absolute;left:50%;bottom:14%;transform:translateX(-50%);background:#fffdf7ee;border:1px solid var(--jin);color:var(--ink);
+  padding:5px 16px;border-radius:16px;font-size:14px;letter-spacing:3px;z-index:2;animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px #d98c9733}}
+.tags{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.tags span{font-size:12px;padding:3px 10px;border-radius:12px;background:var(--ou2);color:#8a3d4a;border:1px solid #ecc3c9}
+.tags span.t{background:#e3efe9;color:#2f6f5e;border-color:#bcd9cd}
+.rings3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
+.r3{width:78px;height:78px;border-radius:50%;margin:0 auto 4px;display:grid;place-items:center;
+  background:conic-gradient(var(--qing) calc(var(--p)*1%),#e9dfcc 0)}
+.r3 i{width:64px;height:64px;border-radius:50%;background:var(--xuan);display:grid;place-items:center;font:12px -apple-system,sans-serif;color:var(--ink)}
+details{background:linear-gradient(180deg,#fffdf7,#f6eddd);border:1px solid #e3d3b4;border-radius:8px;margin:10px 0;padding:0 12px}
+summary{list-style:none;cursor:pointer;padding:12px 0;font-size:15px;letter-spacing:2px;display:flex;justify-content:space-between}
+summary::-webkit-details-marker{display:none}summary:after{content:"展开 ›";font-size:12px;color:var(--ink2);letter-spacing:0}
+details[open] summary:after{content:"收起 ‹"}
+details .body{padding-bottom:12px;font-family:-apple-system,"PingFang SC",sans-serif}
+details table{font-size:13px}details th,details td{border-color:#eadfca}
+.bars{display:flex;gap:3px;align-items:flex-end;height:64px}
+.bars div{flex:1;background:var(--qing);border-radius:2px 2px 0 0;min-height:2px}.bars div.low{background:var(--ou)}.bars div.na{background:#e5dccb}
+.flg{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
+.flg div{text-align:center;font-size:11px;line-height:1.25;background:#fffdf7;border:1px solid #eee2cc;border-radius:6px;padding:4px 2px}
+.flg img{width:44px;height:44px;object-fit:contain;display:block;margin:0 auto}
+.ubox{background:linear-gradient(180deg,#fffdf7,#f6eddd);border:1px solid #e3d3b4;border-radius:8px;padding:12px 14px;font-family:-apple-system,"PingFang SC",sans-serif;font-size:13px}
+.ustep{margin:0 0 12px 18px;padding:0;line-height:1.9}.ustep b{color:var(--zhu)}
+.ubtn{display:block;text-align:center;background:linear-gradient(180deg,#d98c97,#b8606e);color:#fff;text-decoration:none;border-radius:20px;padding:10px;font-size:15px;letter-spacing:2px;box-shadow:0 3px 10px #b8606e55}
+.foot2{text-align:center;color:var(--ink2);font-size:12px;padding:24px 0 30px;letter-spacing:2px}
+.foot2:before{content:"❀";display:block;color:var(--ou);font-size:16px;margin-bottom:4px}
+.tg[data-tip],.seal[data-tip]{cursor:pointer}.tipb{position:absolute;z-index:99;max-width:240px;background:#fffdf7;color:#3b3230;border:1px solid #c4a15a;border-radius:8px;padding:8px 12px;font:13px/1.5 -apple-system,'PingFang SC',sans-serif;box-shadow:0 6px 18px #7a5a2a33}.tipb:after{content:'';position:absolute;left:var(--ax,20px);top:-6px;width:10px;height:10px;background:#fffdf7;border-left:1px solid #c4a15a;border-top:1px solid #c4a15a;transform:rotate(45deg)}</style><body class=paper><section class='scene' style="background-image:url('../img/bg/樱花草地.webp')"><a class=back href='../index.html#members'>‹ 公会</a><div style='position:absolute;left:0;right:0;bottom:12%;text-align:center;z-index:3;color:#fffdf6;font-size:13px;letter-spacing:3px;text-shadow:0 1px 4px #000a'>游戏形象待采集</div><div class=mingtie><div class=tiqian><b>瑄瑄</b><small>成员</small></div><div class=seals></div></div></section><div class=line><span class=tl>入会第<em>1</em>天 · 本周建设<em>0</em> · 已记录<em>0</em>种花</span></div><div class=sec><h3>上传我的形象</h3><div class=ubox><p style='margin:0 0 8px'>首屏还没有你的游戏形象。录一段 3 秒的换装预览视频（或截图）传上来，就能拥有和会长一样会动的高清主页：</p><ol class=ustep><li>打开游戏，点左上角<b>自己的头像</b>进入「个人信息」</li><li>点右侧<b>「换装」</b></li><li>点左侧<b>「预览」</b>（眼睛图标），界面按钮会隐藏，只剩人物</li><li>用手机<b>录屏 3~5 秒</b>（人物会自己飘动），不方便录屏就<b>截一张图</b></li><li>回到这个页面，点下面的按钮选择刚才的视频或截图</li></ol><div class=upl data-slug='3560-e1ff55' data-name='瑄瑄'><label class=ubtn>选择视频或截图上传 ›<input type=file accept='video/*,image/*' style='display:none'></label><div class=uprog style='text-align:center;margin-top:8px;font-size:13px;color:var(--ink2)'></div></div></div></div><div class=sec><h3>花圃</h3><a class=pondcard href='3560-e1ff55_garden.html'><video src='../img/m/2627/pond.mp4' poster='../img/m/2627/pond_poster.jpg' autoplay muted loop playsinline webkit-playsinline x5-playsinline></video><span>进入花圃 ›</span></a><p style='text-align:center;font-size:12px;color:var(--ink2);margin:8px 0 0'>点击荷塘，飞进 TA 的花圃</p></div><div class=sec><h3>细目</h3><details><summary>名帖信息</summary><div class=body><table><tr><td class=l style='color:var(--ink2)'>区服</td><td class=l>s3560</td></tr><tr><td class=l style='color:var(--ink2)'>职位</td><td class=l>成员</td></tr><tr><td class=l style='color:var(--ink2)'>等级</td><td class=l>—</td></tr><tr><td class=l style='color:var(--ink2)'>魅力</td><td class=l>—</td></tr><tr><td class=l style='color:var(--ink2)'>礼仪分</td><td class=l>—</td></tr><tr><td class=l style='color:var(--ink2)'>历史建设</td><td class=l>0</td></tr><tr><td class=l style='color:var(--ink2)'>位置</td><td class=l>—</td></tr><tr><td class=l style='color:var(--ink2)'>闺蜜</td><td class=l>—</td></tr><tr><td class=l style='color:var(--ink2)'>资料更新</td><td class=l>未抓取</td></tr></table></div></details><details><summary>公会建设 · 近十四日</summary><div class=body><div class=bars><div class='na' style='height:3%' title='11-28 未采集'></div><div class='na' style='height:3%' title='11-29 未采集'></div><div class='na' style='height:3%' title='11-30 未采集'></div><div class='na' style='height:3%' title='12-01 未采集'></div><div class='na' style='height:3%' title='12-02 未采集'></div><div class='na' style='height:3%' title='12-03 未采集'></div><div class='na' style='height:3%' title='12-04 未采集'></div><div class='na' style='height:3%' title='12-05 未采集'></div><div class='na' style='height:3%' title='12-06 未采集'></div><div class='na' style='height:3%' title='12-07 未采集'></div><div class='na' style='height:3%' title='12-08 未采集'></div><div class='na' style='height:3%' title='12-09 未采集'></div><div class='na' style='height:3%' title='12-10 未采集'></div><div class='' style='height:3%' title='12-11 0'></div></div><div style='display:flex;justify-content:space-between;font-size:11px;color:var(--ink2)'><span>11-28</span><span>每日最低 70</span><span>12-11</span></div></div></details><details><summary>历次公会战</summary><div class=body><table><tr><th class=l>期</th><th>任务</th><th>积分</th></tr><tr><td class=l>12月13日截止（本期）</td><td>—</td><td>—</td></tr></table></div></details><details><summary>鲜花分享</summary><div class=body>还没有分享记录（每晚 23 点记录）</div></details><details><summary>全部花朵 · 已记录 0 种</summary><div class=body><div class=flg></div></div></details></div><div class=foot2>In-N-Out 公会 · 更新于 12月11日 16:01</div><script>document.addEventListener('click',e=>{document.querySelectorAll('.tipb').forEach(x=>x.remove());const t=e.target.closest('[data-tip]');if(!t)return;e.preventDefault();e.stopPropagation();const r=t.getBoundingClientRect(),b=document.createElement('div');b.className='tipb';b.textContent=t.dataset.tip;document.body.appendChild(b);const w=b.offsetWidth;let x=r.left+scrollX+r.width/2-w/2;x=Math.max(8+scrollX,Math.min(x,scrollX+innerWidth-w-8));b.style.left=x+'px';b.style.top=(r.bottom+scrollY+8)+'px';b.style.setProperty('--ax',(r.left+scrollX+r.width/2-x-5)+'px')},true);(function(){var SB='https://xcdtzgaleaxtsmwjoozw.supabase.co',K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhjZHR6Z2FsZWF4dHNtd2pvb3p3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY1NjkxMTUsImV4cCI6MjA5MjE0NTExNX0.avXYKFgdp8P69gC_DSrxHcioufwqIBz-R95Ctj7yNLA';document.querySelectorAll('.upl').forEach(function(box){var inp=box.querySelector('input'),pg=box.querySelector('.uprog');
+inp.onchange=function(){var f=inp.files[0];if(!f)return;if(f.size>50*1024*1024){pg.textContent='文件超过 50MB，请只录 3~5 秒';return;}
+var ext=((f.name.split('.').pop()||'mp4').replace(/[^A-Za-z0-9]/g,'').slice(0,5))||'mp4';
+var id=(Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9]/g,'').slice(0,32);
+var path=box.dataset.slug+'/'+id+'.'+ext;var x=new XMLHttpRequest();x.open('POST',SB+'/storage/v1/object/guild-uploads/'+path);
+x.setRequestHeader('apikey',K);x.setRequestHeader('Authorization','Bearer '+K);x.setRequestHeader('Content-Type',f.type||'application/octet-stream');
+x.upload.onprogress=function(e){if(e.lengthComputable)pg.textContent='上传中… '+Math.round(e.loaded/e.total*100)+'%';};
+x.onload=function(){if(x.status>=300){pg.textContent='上传失败('+x.status+')，请稍后再试';return;}
+fetch(SB+'/rest/v1/rpc/guild_upload_register',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},
+body:JSON.stringify({p_slug:box.dataset.slug,p_name:box.dataset.name,p_path:path})}).then(function(r){pg.textContent=r.ok?'✅ 上传成功！后台收到后会自动生成你的高清主页（一般 10~30 分钟），稍后刷新本页即可':'登记失败，请稍后再试';});};
+x.onerror=function(){pg.textContent='网络错误，请稍后再试';};pg.textContent='准备上传…';x.send(f);};});})();
+(function(){function val(td){if(!td)return '';var t=(td.getAttribute('data-v')||td.textContent).trim();
+var n=t.replace(/[,，%+\s]|分|个|朵|次|种|人|级/g,'');if(/^-?\d+(\.\d+)?$/.test(n))return parseFloat(n);return t}
+document.querySelectorAll('table').forEach(function(tb){var hr=tb.rows[0];if(!hr||!hr.querySelector('th')||tb.rows.length<3)return;
+[].slice.call(hr.cells).forEach(function(th,i){th.classList.add('srt');th.title='点击排序';th.onclick=function(){
+var asc=th.getAttribute('data-s')!=='a';[].slice.call(hr.cells).forEach(function(c){c.removeAttribute('data-s')});th.setAttribute('data-s',asc?'a':'d');
+var rows=[].slice.call(tb.rows,1).filter(function(r){return !r.querySelector('th')&&r.cells.length>i});
+rows.sort(function(a,b){var x=val(a.cells[i]),y=val(b.cells[i]);var nx=typeof x==='number',ny=typeof y==='number';
+if(nx&&ny)return asc?x-y:y-x;if(nx)return -1;if(ny)return 1;if(x===''&&y!=='')return 1;if(y===''&&x!=='')return -1;
+return asc?String(x).localeCompare(String(y),'zh'):String(y).localeCompare(String(x),'zh')});
+rows.forEach(function(r){r.parentNode.appendChild(r)})}})})})();
+</script></body></html>
