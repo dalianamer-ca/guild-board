@@ -1,1 +1,1 @@
-{"name": "陶诗瑜", "hero_img": null, "hero_model": null, "hero_relief": null, "hero_model_rot": 0, "flowers": [], "back": "3395-00c474.html"}
+{"name": "陶诗瑜", "hero_img": null, "hero_model": null, "hero_relief": null, "hero_model_rot": 0, "flowers": [{"name": "黄马蹄莲", "id": "23028", "tier": "凡", "level": 0, "kind": "cup", "colors": ["#e58f1b", "#eebb33", "#e1c841"], "leaf": "#24822b", "ratio": 1.01, "img": "../img/f/b23028.webp", "lod": "../garden/models/lod/23028.glb"}], "back": "3395-00c474.html"}
